@@ -1,11 +1,11 @@
-/* 3:4 封面：Clawd 头顶着从 2023 到 2026 年的产品界面，小手还在往上加新的一块。全部用影片自己的零件。画布 1080 × 1440。 */
+/* 3:4 cover: Clawd balances the product's interfaces from 2023 to 2026 on its head while one small hand lifts the next one up. Everything is built from the film's own parts. Canvas 1080 × 1440. */
 (async () => {
   await document.fonts.ready; await Promise.all(['500 180px "UI Serif"', '400 40px "UI Serif"', '400 30px "UI Sans"', '600 30px "UI Sans"', '500 24px "UI Mono"', '600 24px "UI System"'].map(f => document.fonts.load(f)));
   const q = new URLSearchParams(location.search), BG = '#' + (q.get('bg') || '6A9BCC'), { make, css, icon, spark, clawdIcon, blocks, art } = Kit, { txt, box, flex, win, composer } = UI, C = document.getElementById('cover'), W = 1080, H = 1440, INK = '#141413';
   UI.wall(C, BG, { w: W, h: H, k: 1.3, x: -260, y: -20, r: 0 }); const layer = z => { const s = FX.svg(C, 'svg', { width: W, height: H }); css(s, { left: 0, top: 0, overflow: 'visible', zIndex: z }); return s; };
   const SH = '0 0 0 1px rgba(20,20,19,.08), 0 8px 20px rgba(20,20,19,.10)';
 
-  /* ---- 一摞界面。每块：[高, 宽, 转角, 横向偏移, 画法]，从下往上 ---- */
+  /* ---- The stack of interfaces. Each one: [height, width, tilt, sideways offset, how to draw it], bottom to top ---- */
   const CRAB = ['##.......##', '#.#.....#.#', '###.o.o.###', '.##.....##.', '..#######..', '.#########.', '.#.#...#.#.'];
   const S = [
     [104, 620, -1.4, -4, e => { const c = composer(e, 0, 0, 620, 104, { r: 24, hint: 'How can Claude help you today?', size: 30, font: 'serif', pad: 32, ty: 32, foot: 73, shadow: SH, send: { bg: '#D97757', r: 14 }, ss: 56 }); return c; }],
@@ -18,10 +18,10 @@
   ];
   const HEAD = 868; let y = HEAD; const at = []; S.forEach(([h, w, r, dx, f], i) => { y -= h + 5; const e = make(C, { left: W / 2 + dx - w / 2 + 40, top: y, width: w, height: h, zIndex: 20 + i, transform: `rotate(${r}deg)` }); f(e); at.push([y, h]); });
 
-  /* ---- 正要放上去的那一块 ---- */
+  /* ---- The one about to go on top ---- */
   const N = make(C, { left: 430, top: y - 176, width: 500, height: 108, zIndex: 40, transform: 'rotate(5deg)' }), n = box(N, 0, 0, 500, 108, { r: 28, bg: '#FAF9F5', shadow: SH }); make(n, { left: 20, top: 20 }, clawdIcon(68, '#F0EEE6')); txt(n, 106, 18, 'Claude Duet', 28, { font: 'sys', weight: 600, color: INK }); txt(n, 106, 54, 'Your 9:30 moved to 11.', 27, { font: 'sys', color: '#3D3D3A' });
 
-  /* ---- Clawd、地上的墨线、片名 ---- */
+  /* ---- Clawd, the ink line on the ground, the title ---- */
   const GY = 1150, line = layer(30), sag = x => 20 * Math.exp(-(((x - 580) / 250) ** 2)); FX.svg(line, 'path', { d: FX.ink(Array.from({ length: 12 }, (_, i) => { const x = 70 + i * 86; return [x, GY - 18 + sag(x)]; }), { w: 13, seed: 4, rough: 0.28 })(), fill: INK });
   const cs = layer(19), clawd = Clawd.create(cs, { cell: 36 }); clawd.draw({ x: 580, y: GY - 2, e: -0.06, la: 1.3, ra: 1.3, lookX: 0.6, lookY: -1, crouch: 0.3 });
   const T = txt(C, 0, 1166, 'Claude, so far', 176, { font: 'serif', color: INK, weight: 500, ls: '-.03em', lh: 1.2, z: 31 }); const k = 950 / T.offsetWidth; css(T, { fontSize: 176 * k, left: 64 });

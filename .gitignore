@@ -1,4 +1,4 @@
-# 渲染缓存、中间文件
+# Render cache and intermediate files
 out/
 .chunks/
 node_modules/

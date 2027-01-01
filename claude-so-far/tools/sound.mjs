@@ -1,31 +1,31 @@
 #!/usr/bin/env node
-/* 整条音轨：从影片里登记的动作、和弦、强弱算出来，和画面用同一份时间表，永远对得上。
-   node sound.mjs film/index.html --out film/sound.m4a [--bed 0] [--fx 0] [--wav 路径]
-   分工：score.mjs 决定哪一场用哪些乐器、怎么奏；synth.mjs 让采样乐器发声；这里做动作音、混音和检查。
-   影片里提供三样东西（见 runtime.js）：
-     film.tempo(120)                                       速度
-     film.harmony([[0, 'Cmaj9'], …], [[0, 0.2], …])        和弦（拍，名称）和伴奏强弱（拍，0 到 1）。0 = 完全安静。大重音前一两拍降到 0，效果最好。
-     film.sound({ t, name, gain, deg, x, d, … })           动作音。deg = 音级，0 是当时和弦的根音，往上数五声音阶，怎么写都和谐
-   name 可用：
-     乐器  marimba pluck bell ep beep arp chime scatter —— 前四种会换成当前这一场的乐器
-     身体  step hop land thud pop voice（mood）snap stretch（from / to 音级）snapback
-     界面  key click camera tick toggle slide paper glass shake whoosh note（通知）
-     重音  boom riser（t 开始，t + d 到顶）drop */
+/* The whole soundtrack, computed from the moves, chords and energy registered in the film. Sound and picture share one timetable, so they always match.
+   node sound.mjs film/index.html --out film/sound.m4a [--bed 0] [--fx 0] [--wav path]
+   Who does what: score.mjs decides which instruments play in each scene and how; synth.mjs makes the sampled instruments sound; this file makes the action sounds, mixes and checks.
+   The film provides three things (see runtime.js):
+     film.tempo(120)                                       tempo
+     film.harmony([[0, 'Cmaj9'], …], [[0, 0.2], …])        chords (beat, name) and energy of the accompaniment (beat, 0 to 1). 0 = complete silence. Dropping to 0 a beat or two before a big accent works best.
+     film.sound({ t, name, gain, deg, x, d, … })           action sounds. deg = scale degree: 0 is the root of the current chord, counting up the pentatonic scale, so whatever you write is in harmony
+   Names:
+     instruments  marimba pluck bell ep beep arp chime scatter; the first four are replaced by the instruments of the current scene
+     body         step hop land thud pop voice (mood) snap stretch (from / to scale degree) snapback
+     interface    key click camera tick toggle slide paper glass shake whoosh note (notification)
+     accents      boom riser (starts at t, peaks at t + d) drop */
 import path from 'node:path'; import fs from 'node:fs'; import { spawn, execFileSync, spawnSync } from 'node:child_process'; import { args, launch, serve, open } from './lib.mjs'; import { SR, INST, calAt, calibrate, clamp, kfilter, loud, render } from './synth.mjs'; import { arrange, base, contour, degree } from './score.mjs';
-const a = args(), file = a._[0]; if (!file) { console.error('用法：node sound.mjs film/index.html --out film/sound.m4a'); process.exit(2); }
-const out = path.resolve(a.out || 'out/sound.m4a'), TAU = Math.PI * 2, T0 = Date.now(), lap = s => console.log(`  ${((Date.now() - T0) / 1000).toFixed(1).padStart(5)} 秒  ${s}`), dbl = x => 10 ** (x / 20);
+const a = args(), file = a._[0]; if (!file) { console.error('Usage: node sound.mjs film/index.html --out film/sound.m4a'); process.exit(2); }
+const out = path.resolve(a.out || 'out/sound.m4a'), TAU = Math.PI * 2, T0 = Date.now(), lap = s => console.log(`  ${((Date.now() - T0) / 1000).toFixed(1).padStart(5)} s  ${s}`), dbl = x => 10 ** (x / 20);
 const srv = await serve(file), br = await launch(), v = await open(br, srv.url), F = await v.page.evaluate(() => ({ dur: FILM.duration, bpm: FILM.bpm, chords: FILM.chords, energy: FILM.energy, sounds: FILM.sounds, width: FILM.width })); await br.close(); srv.close();
-const spb = 60 / F.bpm, N = Math.ceil((F.dur + 0.05) * SR), A = arrange(F), CAL = await calibrate(Object.keys(INST), path.resolve(path.dirname(file), '../out/instruments.json')); lap(`编曲 ${A.notes.length} 个音，动作 ${F.sounds.length} 个`);
+const spb = 60 / F.bpm, N = Math.ceil((F.dur + 0.05) * SR), A = arrange(F), CAL = await calibrate(Object.keys(INST), path.resolve(path.dirname(file), '../out/instruments.json')); lap(`Score: ${A.notes.length} notes, ${F.sounds.length} action sounds`);
 let seed = 20230314; const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let x = Math.imul(seed ^ (seed >>> 15), 1 | seed); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }, hz = m => 440 * 2 ** ((m - 69) / 12);
 
-/* ---- 发声的基本件 ---- */
+/* ---- Basic sound generators ---- */
 const buf = s => new Float32Array(Math.max(1, Math.ceil(s * SR))), gen = (s, f) => { const b = buf(s); for (let i = 0; i < b.length; i++) b[i] = f(i / SR, i); return b; }, addTo = (d, s, g = 1, at = 0) => { const o = Math.round(at * SR); for (let i = 0; i < s.length && i + o < d.length; i++) d[i + o] += s[i] * g; return d; };
 const bq = (type, f, Q = 0.707) => { const w = (TAU * clamp(f, 20, SR * 0.45)) / SR, al = Math.sin(w) / (2 * Q), c = Math.cos(w); let b0, b1, b2; const a0 = 1 + al, a1 = -2 * c, a2 = 1 - al; if (type === 'lp') { b0 = b2 = (1 - c) / 2; b1 = 1 - c; } else if (type === 'hp') { b0 = b2 = (1 + c) / 2; b1 = -(1 + c); } else { b0 = al; b1 = 0; b2 = -al; } let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return x => { const y = (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; };
 const noise = (s, env, type, f, Q) => { const q = bq(type, f, Q); return gen(s, t => q(rnd() * 2 - 1) * env(t)); }, exp = k => t => Math.exp(-t / k), glide = (s, f0, f1, k, env) => { let p = 0; return gen(s, t => { p += (TAU * (f1 + (f0 - f1) * Math.exp(-t / k))) / SR; return Math.sin(p) * env(t); }); }, att = (t, k) => Math.min(1, t / k);
 const modal = (f, parts, s) => gen(s, t => { let y = 0; for (const [r, g, k] of parts) if (f * r < 19000) y += g * Math.sin(TAU * f * r * t) * Math.exp(-t / k); return y * att(t, 0.0012); });
-/* 不混叠的脉冲波和锯齿波：在跳变的地方补一小段曲线 */
+/* Pulse and sawtooth waves without aliasing: a short curve is patched in at every jump */
 const blep = (p, d) => { if (p < d) { p /= d; return p + p - p * p - 1; } if (p > 1 - d) { p = (p - 1) / d; return p * p + p + p + 1; } return 0; }, pulse = (p, d, w) => { const q = (p + 1 - w) % 1; return (p < w ? 1 : -1) + blep(p, d) - blep(q, d) + (1 - 2 * w); }, sawt = (p, d) => 2 * p - 1 - blep(p, d);
-/* ---- 自己合成的乐器：像素音、合成器、响指。len = 音长 ---- */
+/* ---- Instruments synthesized here: chip tones, synths, finger snaps. len = note length ---- */
 const chip = (w, k, vib) => (m, len) => { const f = hz(m), lp = bq('lp', 7600), D = Math.min(len, 1.2); let p = 0; return gen(D + 0.05, t => { const g = f * (1 + (t > 0.14 ? vib * Math.sin(TAU * 5.6 * t) : 0)), d = g / SR; p = (p + d) % 1; return lp(pulse(p, d, w)) * 0.4 * att(t, 0.002) * (0.62 + 0.38 * Math.exp(-t / k)) * clamp((D + 0.04 - t) / 0.03); }); };
 const SYN = {
   chipL: chip(0.25, 0.09, 0.005), chipP: chip(0.125, 0.05, 0),
@@ -35,29 +35,29 @@ const SYN = {
   chipK: m => (m === 36 ? glide(0.22, 210, 48, 0.028, t => Math.exp(-t / 0.075)) : m === 38 ? (() => { let h = 0, x = 0; return gen(0.16, (t, i) => { if (i % 5 === 0) x = rnd() > 0.5 ? 1 : -1; h += 0.6 * (x - h); return h * 0.6 * Math.exp(-t / 0.042); }); })() : (() => { let x = 0; const hp = bq('hp', 6000); return gen(0.05, (t, i) => { if (i % 2 === 0) x = rnd() * 2 - 1; return hp(x) * Math.exp(-t / 0.011); }); })()),
 };
 
-/* ---- 总线 ---- */
+/* ---- Buses ---- */
 const bus = () => ({ L: new Float32Array(N), R: new Float32Array(N) }), bed = bus(), bedWet = bus(), fx = bus(), wetB = bus(), wet = bus(), clips = new Map();
 const mix = (d, b, t, g, pan) => { const o = Math.round(t * SR), l = g * Math.cos(((pan + 1) * Math.PI) / 4) * 1.4142, r = g * Math.sin(((pan + 1) * Math.PI) / 4) * 1.4142; for (let i = Math.max(0, -o), n = Math.min(b.length, N - o); i < n; i++) { d.L[i + o] += b[i] * l; d.R[i + o] += b[i] * r; } };
-/* 同一种声音只合成几个版本轮着用，每个都先量响度，再推到想要的 dB。 */
+/* Each kind of sound is synthesized in only a few versions that take turns. The loudness of each is measured first, then set to the dB we want. */
 const place = (id, make, db, t, pan, to, wetTo, wetDb) => { let c = clips.get(id); if (!c) { const b = make(); clips.set(id, (c = { b, dB: loud(b) })); } const g = dbl(clamp(db - c.dB, -60, 30)); mix(to, c.b, t, g, pan); if (wetDb > -60) mix(wetTo, c.b, t, g * dbl(wetDb), pan * 0.6); };
-/* 每种风格有多少混响（dB，越大越远） */
+/* How much reverb each style gets (dB; higher = farther away) */
 const WET = { musicbox: -7, cinematic: -10, lush: -7, ambient: -6, fable: -7, haiku: -7, voices: -11, canon: -12, baroque: -11, clock: -11, lofi: -14, bossa: -14, scherzo: -13, uke: -14, stroll: -14, spy: -13, finale: -13, march: -13, concise: -12, showtune: -15, electro: -15, circus: -15, hiphop: -17, reggae: -16, disco: -17, samba: -17, polka: -17, calypso: -16, rag: -17, funk: -19, chip: -20 }, ROLE = { bass: -9, drum: -5, pad: 1, lead: 1, comp: 0, arp: 1, line: 1 };
 const V0 = i => (/^(brass|trumpet|trombone|horns|tuba|mutetpt)$/.test(i) ? 104 : /^(strings|vln|vla|vc[fs]|cello|violin|stacc|trem|choir|oohs|warmpad|bowed|halo)/.test(i) ? 84 : 94), smp = [], sampled = (n, stem, wetDb) => smp.push({ ...n, stem, wetDb });
 
-/* ---- 伴奏 ---- */
+/* ---- Accompaniment ---- */
 if (a.bed !== '0') for (const n of A.notes) { const w = clamp((WET[A.styleAt(n.t0 / spb + 0.02)[1]] ?? -14) + (ROLE[n.role] ?? 0) + (INST[n.inst]?.[1] === 48 && INST[n.inst][0] === 128 ? 4 : 0), -40, -4); if (SYN[n.inst]) { const len = Math.round((n.t1 - n.t0) * 32) / 32, id = n.inst === 'fs' ? 'fs' + (Math.floor(rnd() * 5)) : n.inst + n.key + '/' + (n.inst === 'chipK' ? Math.floor(rnd() * 3) : len); place(id, () => SYN[n.inst](n.key, len), n.db, n.t0, n.pan, bed, bedWet, w); } else sampled(n, 'bed', w); }
 
-/* 落点离十六分格子只差 0.03 到 0.056 秒的，把声音推到格子上：画面和声音差一帧半看不出来，没踩上拍子却听得出来。
-   声音往后推可以推满，往前最多抢 0.025 秒；三连音、三十二分音符和有长度的声音（滑动、风声、拉长）不动。 */
+/* Sounds that miss the sixteenth-note grid by only 0.03 to 0.056 seconds are moved onto it: a gap of one and a half frames between picture and sound can't be seen, but missing the beat can be heard.
+   Later is allowed in full, earlier by at most 0.025 seconds; triplets, thirty-second notes and sounds with a length (slides, wind, stretches) are left alone. */
 let nudged = 0; for (const s of F.sounds) { const b = s.t / spb, g = Math.round(b * 4) / 4, d = (g - b) * spb, odd = Math.min(...[3, 6, 8].map(k => Math.abs(b * k - Math.round(b * k)) / k)) * spb < 0.008; s.t0 = s.t; if (Math.abs(d) > 0.02 && Math.abs(d) < 0.056 && !odd && !/^(whoosh|riser|stretch|slide|shake|arp|scatter|note)$/.test(s.name)) { s.t += Math.max(d, -0.025); nudged++; } }
 
-/* ---- 动作音 ---- */
-/* 标准响度（LUFS 口径，gain = 0.65 时）。大声的只有少数几种，密的都压低。 */
+/* ---- Action sounds ---- */
+/* Standard loudness (LUFS, at gain = 0.65). Only a few kinds are loud; the frequent ones are kept low. */
 const LV = { marimba: -19.5, pluck: -20, bell: -22, ep: -21.5, beep: -24, arp: -24, chime: -25, scatter: -27, step: -26, hop: -27, land: -19.5, thud: -16.5, pop: -24, key: -29, click: -21, camera: -22, tick: -31, toggle: -22, slide: -27, paper: -30, glass: -20, shake: -26, whoosh: -25, snap: -20, stretch: -25, snapback: -20, boom: -12, drop: -18, riser: -20, voice: -24, note: -28 };
 const DRY = { note: -14, chime: -9, bell: -11, boom: -13, thud: -17, land: -19, key: -30, tick: -28, click: -26, step: -24, whoosh: -18, glass: -13, riser: -14 }, LIFT = { upright: -24, vcpizz: -12, funkgtr: -12, clav: -12, jazzgtr: -12, mutegtr: -12, brass: -12, tutti: 0, chipT: 0 };
-/* 会一直响着的乐器：换和弦时就收住 */
+/* Instruments that keep ringing: stopped when the chord changes */
 const HOLD = /^(choir|oohs|stacc|strings|trem|brass|horns|trombone|organ|accordion|calliope|vibes|clarinet|flute|vcfast)$/;
-/* 旋律性的动作音：换成当前这一场的乐器，超出音域就整八度地挪 */
+/* Melodic action sounds: played by the instrument of the current scene, and moved by whole octaves if out of range */
 const mel = (inst, m, db, t, len, pan, w = -13) => { m += LIFT[inst] || 0; if (inst === 'tutti') { for (const [i, o, d] of [['stacc', 0, 0], ['stacc', -12, 0], ['vcfast', -24, -1], ['clarinet', 0, -5], ['horns', -12, -3], ['timpani', -24, -4]]) mel(i, m + o, db + d - 3, t, len, 0, -9); return; }
   if (SYN[inst]) { const l = Math.round(len * 16) / 16; return place(inst + m + '/' + l, () => SYN[inst](m, l), db, t, pan, fx, wet, w - 3); } const [, , lo, hi] = INST[inst]; while (m < lo - 3) m += 12; while (m > Math.max(hi, 100) + 5) m -= 12; if (HOLD.test(inst)) len = Math.min(len, Math.max(0.09, A.nextChange(t / spb + 0.02) * spb - t)); sampled({ inst, key: m, db, t0: t, t1: t + len, pan, role: 'fx' }, 'fx', w); };
 const drum = (kit, key, db, t, pan, w = -14) => sampled({ inst: kit, key, db, t0: t, t1: t + 0.3, pan, role: 'fx' }, 'fx', w), vary = n => Math.floor(rnd() * n);
@@ -84,64 +84,64 @@ const FX = {
   shake: q => { const d = q.s.d || 0.5; q.body('shake' + d, () => { const b = buf(d + 0.08); for (let i = 0; i < 12; i++) addTo(b, noise(0.05, t => att(t, 0.008) * Math.exp(-t / 0.013), 'bp', 5200, 0.7), i % 2 ? 0.5 : 0.85, (d * i) / 12); return b; }); },
   whoosh: q => { const d = (q.s.d || 0.25) + 0.12, dir = q.s.dir || 0; q.body(`whoosh${d.toFixed(2)}/${dir}/${vary(2)}`, () => { const b = buf(d); let l1 = 0, l2 = 0; for (let i = 0; i < b.length; i++) { const u = i / b.length, w = dir < 0 ? (1 - u) ** 0.7 : dir > 0 ? u ** 0.7 : Math.sin(Math.PI * u) ** 1.4, g = 1 - Math.exp((-TAU * (380 + 2500 * w)) / SR), n = rnd() * 2 - 1; l1 += g * (n - l1); l2 += g * 0.22 * (l1 - l2); b[i] = (l1 - l2) * Math.sin(Math.PI * u) ** 2; } return b; }); },
   snap: q => { q.body('snap' + vary(2), () => { const b = modal(1250, [[1, 0.6, 0.01], [1.47, 0.5, 0.008], [2.9, 0.2, 0.004]], 0.1); return addTo(b, glide(0.1, 220, 92, 0.02, exp(0.03)), 0.9); }); mel(q.P.marimba, q.at(5), q.db - 4, q.t, 0.4, q.pan - 0.1); mel(q.P.marimba, q.at(8), q.db - 5, q.t, 0.4, q.pan + 0.1); },
-  /* 被拉长：滑哨，带一点气声 */
+  /* Being stretched: a slide whistle with a little breath */
   stretch: q => { const d = q.s.d || 0.4, f0 = hz(q.at(q.s.from ?? 0)), f1 = hz(q.at(q.s.to ?? 5)); q.body(`st${f0 | 0}/${f1 | 0}/${d}`, () => { let p = 0; const h = bq('bp', 1500, 0.8); return gen(d + 0.06, t => { const u = clamp(t / d), e = u * u * (3 - 2 * u), f = f0 * (f1 / f0) ** e * (1 + 0.007 * Math.sin(TAU * 7 * t) * u); p += f / SR; return (Math.sin(TAU * p) + 0.22 * Math.sin(TAU * 2 * p) + 0.1 * Math.sin(TAU * 3 * p) + 0.12 * h(rnd() * 2 - 1)) * clamp(t / 0.02) * clamp((d + 0.06 - t) / 0.06) * (0.5 + 0.5 * u); }); }); },
   snapback: q => { q.body('snapback', () => addTo(glide(0.18, 1700, 170, 0.03, exp(0.05)), noise(0.05, exp(0.008), 'bp', 2600, 0.6), 0.7)); mel('vcpizz', q.at(-5) - 12, q.db + 1, q.t, 0.5, q.pan); mel(q.P.marimba, q.at(0), q.db - 4, q.t, 0.4, q.pan); },
   boom: q => { const big = (q.s.gain ?? 0.65) >= 0.95, r = 36 + ((q.c.root + 12) % 12), tp = r > 48 ? r - 12 : r < 38 ? r + 12 : r; q.body('boom', () => { const b = glide(1.4, 82, 37, 0.11, t => Math.exp(-t / 0.4) * att(t, 0.002)); addTo(b, noise(0.7, exp(0.12), 'lp', 420), 0.6); return addTo(b, noise(0.05, exp(0.007), 'hp', 1800), 0.25); }); drum('orch', 35, q.db - 2, q.t, 0, -10); mel('timpani', tp, q.db - 4, q.t, 1, 0, -10); drum('orch', big ? 49 : 59, q.db - (big ? 8 : 13), q.t, 0.2, -9);
-    /* 大重音：铜管和弦乐一起砸下当时的和弦 */
+    /* Big accents: brass and strings hit the current chord together */
     if (big) { const T = [0, q.c.t3, 7, 12], b0 = base(q.c) > 60 ? base(q.c) - 12 : base(q.c); T.forEach((x, i) => { mel('brass', b0 + 12 + x, q.db - 9, q.t, 0.42, 0.15 * (i - 1.5), -9); mel('stacc', b0 + 12 + x, q.db - 9, q.t, 0.35, -0.2 * (i - 1.5), -9); }); mel('trombone', b0 - 12 + (b0 - 12 < 40 ? 12 : 0), q.db - 6, q.t, 0.5, 0, -10); mel('stacc', b0 + 24, q.db - 8, q.t, 0.35, 0, -8); } },
   drop: q => q.body('drop', () => glide(0.7, 620, 60, 0.16, t => Math.exp(-t / 0.24) * att(t, 0.004))),
   riser: q => { const d = q.s.d || 1, end = A.chordAt((q.t + d) / spb + 0.01); q.body(`riser${d}/${end.root}`, () => { const b = buf(d); let l = 0, m = 0; for (let i = 0; i < b.length; i++) { const u = i / b.length, g = 1 - Math.exp((-TAU * (300 + 7000 * u * u)) / SR), n = rnd() * 2 - 1; l += g * (n - l); m += 0.02 * (l - m); b[i] = (l - m) * u ** 2.4 * clamp((1 - u) * d / 0.012); } return b; }, 0);
     if (d >= 0.4) { const n = Math.floor(d / 0.0625); for (let k = 0; k < n; k++) { const u = k / n; drum('orch', 38, q.db - 22 + 15 * u, q.t + k * 0.0625, -0.1, -13); if (k % 2 === 0) drum('orch', 57, q.db - 26 + 17 * u, q.t + k * 0.0625, 0.25, -9); } for (let k = 0; k < 4; k++) [0, 7, 12].forEach((x, i) => mel('trem', base(end) + x, q.db - 16 + 3 * k, q.t + (d * k) / 4, d / 4 + 0.03, (i - 1) * 0.4, -8)); } },
   voice: q => { const [seq, gap, bend] = { yes: [[5, 8], 0.1, 0.06], no: [[4, 2], 0.13, -0.05], ask: [[4, 5, 9], 0.09, 0.1], oh: [[3, 10], 0.09, 0.12], hm: [[2, 3, 2, 1], 0.11, 0], relief: [[7, 5, 4, 2], 0.13, -0.08] }[q.s.mood] || [[5, 8], 0.1, 0.06]; const K = seq.map(d => q.at(d) + 12); q.body('voice' + q.s.mood + K[0], () => { const b = buf(seq.length * gap + 0.25); K.forEach((m, i) => { const f = hz(m), f1 = bq('bp', 900 + 500 * (i % 2), 1.2), f2 = bq('bp', 2300, 1.6); let p = 0; const D = gap + 0.04; addTo(b, gen(D + 0.03, t => { const g = f * (1 + bend * clamp(t / D) + 0.012 * Math.sin(TAU * 9 * t)), dd = g / SR; p = (p + dd) % 1; const x = pulse(p, dd, 0.3); return (0.35 * x + 1.1 * f1(x) + 0.6 * f2(x)) * att(t, 0.006) * Math.exp(-t / 0.075) * clamp((D + 0.03 - t) / 0.03); }), 0.8, i * gap); }); return b; }); },
-  /* 通知：两声玻璃一样的轻响，五度往上 */
+  /* Notification: two light glassy taps, a fifth upward */
   note: q => { const m = q.at(4), k = q.at(7); q.body(`note${m}/${k}`, () => { const b = buf(1.3); [[m + 12, 0, 0.8], [k + 12, 0.085, 1]].forEach(([n, t, g]) => { const f = hz(n); addTo(b, gen(1.1, t => (Math.sin(TAU * f * t + 0.9 * Math.exp(-t / 0.05) * Math.sin(TAU * 3.5 * f * t)) + 0.18 * Math.sin(TAU * 2.76 * f * t) * Math.exp(-t / 0.09)) * att(t, 0.002) * Math.exp(-t / 0.2)), g, t); }); return b; }); },
 };
-const unknown = [...new Set(F.sounds.map(s => s.name))].filter(n => !FX[n]); if (unknown.length) { console.error('没有这些音效名：' + unknown.join('、') + '\n可用：' + Object.keys(FX).join(' ')); process.exit(1); }
+const unknown = [...new Set(F.sounds.map(s => s.name))].filter(n => !FX[n]); if (unknown.length) { console.error('Unknown sound names: ' + unknown.join(', ') + '\nAvailable: ' + Object.keys(FX).join(' ')); process.exit(1); }
 const trail = new Map(), lined = s => { const m = degree(A.chordAt(s.t / spb + 0.01), s.deg), p = trail.get(s.name), k = p && s.t - p.t < 1.05 * spb ? contour([[p.deg, p.k], [s.deg, m]])[1] : m, v = Math.abs(k - m) > 12 ? m : k; trail.set(s.name, { t: s.t, deg: s.deg, k: v }); return v; }; F.sounds.sort((p, q) => p.t - q.t);
 if (a.fx !== '0') for (const s of F.sounds) { if (s.t < -0.001 || s.t > F.dur) continue; const b = s.t / spb + 0.01, c = A.chordAt(b), pan = clamp(((s.x ?? F.width / 2) / F.width) * 2 - 1, -1, 1) * 0.6, db = LV[s.name] + 20 * Math.log10(clamp(s.gain ?? 0.65, 0.05, 2) / 0.65), at = (d, t = s.t) => degree(A.chordAt(t / spb + 0.01), d); FX[s.name]({ s, c, P: A.fxOf(b), db, t: s.t, pan, at, m: s.deg == null ? at(0) : lined(s), body: (id, make, dd = 0) => place('*' + id, make, db + dd, s.t, pan, fx, wet, DRY[s.name] ?? -20) }); }
-lap('合成的声音做完');
+lap('Synthesized sounds done');
 
-/* ---- 采样乐器：按目标响度算力度，按起音延迟提前 ---- */
+/* ---- Sampled instruments: velocity worked out from the target loudness, started early by the attack delay ---- */
 { const G = new Map(); for (const n of smp) { const k = n.inst + n.role + n.stem + (INST[n.inst][0] === 128 ? n.key : ''), [L0, lat] = calAt(CAL, n.inst, n.key); n.need = n.db - L0; n.lat = lat; (G.get(k) || G.set(k, []).get(k)).push(n); } let hot = 0, cold = 0;
   for (const g of G.values()) { const m = g.map(n => n.need).sort((p, q) => p - q)[g.length >> 1], v0 = V0(g[0].inst), g0 = 3 * Math.round((m - 40 * Math.log10(v0 / 100)) / 3); for (const n of g) { const far = n.need - m, gain = clamp(g0 + (far > 3 ? 4 * Math.ceil((far - 3) / 4) : far < -12 ? -6 * Math.ceil((-12 - far) / 6) : 0), -34, 12), vel = 100 * 10 ** ((n.need - gain) / 40); if (vel > 127) hot++; if (vel < 16) cold++; n.vel = clamp(vel, 16, 127); n.gain = gain; const t = n.t0; n.t0 = Math.max(0, t - n.lat); if (n.role !== 'pad' && n.role !== 'line') n.t1 = Math.max(n.t0 + 0.04, n.t1 - n.lat * 0.7); } }
-  const W = [-7, -11, -14, -19], near = w => W.reduce((p, q) => (Math.abs(q - w) < Math.abs(p - w) ? q : p)); for (const n of smp) n.stem = n.stem + '|' + near(n.wetDb); lap(`采样音符 ${smp.length} 个，太响够不到 ${hot} 个，太轻 ${cold} 个`);
-  const S = await render(smp, F.dur + 0.05, path.resolve(path.dirname(file), '../out/stems')); for (const [k, { L, R }] of Object.entries(S)) { const [w, db] = k.split('|'), d = w === 'bed' ? bed : fx, r = w === 'bed' ? bedWet : wet, g = dbl(+db); for (let i = 0; i < N; i++) { d.L[i] += L[i]; d.R[i] += R[i]; r.L[i] += L[i] * g; r.R[i] += R[i] * g; } } } lap(`采样乐器渲染完（${render.info}）`);
+  const W = [-7, -11, -14, -19], near = w => W.reduce((p, q) => (Math.abs(q - w) < Math.abs(p - w) ? q : p)); for (const n of smp) n.stem = n.stem + '|' + near(n.wetDb); lap(`Sampled notes: ${smp.length}, of which ${hot} can't get loud enough and ${cold} are too quiet`);
+  const S = await render(smp, F.dur + 0.05, path.resolve(path.dirname(file), '../out/stems')); for (const [k, { L, R }] of Object.entries(S)) { const [w, db] = k.split('|'), d = w === 'bed' ? bed : fx, r = w === 'bed' ? bedWet : wet, g = dbl(+db); for (let i = 0; i < N; i++) { d.L[i] += L[i]; d.R[i] += R[i]; r.L[i] += L[i] * g; r.R[i] += R[i] * g; } } } lap(`Sampled instruments rendered (${render.info})`);
 
-/* ---- 伴奏的自动音量：每一段量一次响度，推到“强弱”要求的位置；强弱为 0 的地方真的收干净 ---- */
+/* ---- Volume automation of the accompaniment: measures the loudness of each section and moves it to where the energy wants it; where the energy is 0 it really goes silent ---- */
 const ku = d => { const f = kfilter(), g = kfilter(), y = new Float64Array(N + 1); for (let i = 0; i < N; i++) { const l = f(d.L[i]), r = g(d.R[i]); y[i + 1] = y[i] + l * l + r * r; } return (t0, t1) => { const i = Math.round(clamp(t0 * SR, 0, N)), j = Math.round(clamp(t1 * SR, 0, N)); return 10 * Math.log10(Math.max(1e-12, (y[j] - y[i]) / Math.max(1, j - i))) - 0.691; }; };
 const want = e => -30.5 + 14.5 * e ** 0.85, auto = new Float32Array(N).fill(1), segs = []; if (a.bed !== '0') { const cuts = [...new Set([0, F.dur / spb, ...F.energy.map(q => q[0]), ...A.scenes])].filter(b => b >= 0 && b <= F.dur / spb).sort((p, q) => p - q), m = ku(bed); let prev = 0;
   for (let i = 0; i + 1 < cuts.length; i++) { const e = A.energyAt(cuts[i] + 0.01), t0 = cuts[i] * spb, t1 = cuts[i + 1] * spb; if (t1 - t0 < 0.02) continue; const have = m(t0, t1); let g = e < 0.05 ? null : have < -55 ? 0 : clamp(want(e) - have, -9, 9); if (g != null) { const k = clamp((t1 - t0) / 1.5); g = g * k + prev * (1 - k); prev = g; } segs.push({ t0, t1, e, have, g }); }
   for (let i = 0; i < segs.length; i++) { const { t0, t1, g } = segs[i], p = segs[i - 1], x = g == null ? 0 : dbl(g), y = p ? (p.g == null ? 0 : dbl(p.g)) : x, open = p && p.g == null; const i0 = Math.round(t0 * SR), i1 = Math.min(N, Math.round(t1 * SR)); for (let j = i0; j < i1; j++) auto[j] = x; const w = Math.round((open ? 0.17 : g == null ? 0.09 : 0.06) * SR), from = g == null ? i0 : i0 - w; for (let j = Math.max(0, from); j < Math.min(N, from + w); j++) { const u = (j - from) / w; auto[j] = open ? Math.max(auto[j], x * u ** 0.5) : y + (x - y) * u; } } }
-/* 重音响起时伴奏让开一点，三百毫秒内回来 */
+/* The accompaniment makes room when an accent hits and is back within three hundred milliseconds */
 { const D = { boom: 5, thud: 2.2, snap: 1.6, click: 1.5, land: 1.4, snapback: 2, chime: 1.8, glass: 2.5, camera: 1.5 }, k = new Float32Array(N); for (const s of F.sounds) if (D[s.name]) { const o = Math.round(s.t * SR), n = Math.round((s.name === 'boom' ? 0.55 : 0.26) * SR), d = D[s.name] * clamp((s.gain ?? 0.65) / 0.8, 0.3, 1.2); for (let i = 0; i < n && o + i < N; i++) if (o + i >= 0) { const v = d * (1 - i / n) ** 1.5; if (v > k[o + i]) k[o + i] = v; } } for (let i = 0; i < N; i++) if (k[i]) auto[i] *= dbl(-k[i]); }
 for (let i = 0; i < N; i++) { bed.L[i] *= auto[i]; bed.R[i] *= auto[i]; wet.L[i] += bedWet.L[i] * auto[i]; wet.R[i] += bedWet.R[i] * auto[i]; }
-lap('伴奏响度对好');
+lap('Accompaniment levels set');
 
-/* ---- 压缩：两条总线各自收一收，密集的地方不冲，稀疏的地方不丢 ---- */
+/* ---- Compression: each of the two buses is tamed on its own, so dense passages don't jump out and sparse ones don't get lost ---- */
 const comp = (d, thr, ratio, at, rel, make) => { const K = 16, r = SR / K, A1 = Math.exp(-1 / (at * r)), R1 = Math.exp(-1 / (rel * r)), P = Math.exp(-1 / (0.012 * r)); let p = 0, e = 0, g0 = dbl(make); for (let o = 0; o < N; o += K) { const n = Math.min(K, N - o); let l = 0, q = 0; for (let i = o; i < o + n; i++) { l += d.L[i] * d.L[i]; q += d.R[i] * d.R[i]; } const x = Math.max(l, q) / n; p = x + P * (p - x); const over = Math.max(0, 10 * Math.log10(p + 1e-12) - thr) * (1 - 1 / ratio); e = over > e ? over + A1 * (e - over) : over + R1 * (e - over); const g1 = dbl(make - e); for (let i = 0; i < n; i++) { const g = g0 + ((g1 - g0) * i) / K; d.L[o + i] *= g; d.R[o + i] *= g; } g0 = g1; } };
 comp(bed, -19, 1.8, 0.018, 0.16, 0.5); comp(fx, -15, 3, 0.004, 0.11, 0);
 
-/* ---- 混响：一间不大的音乐厅。脉冲响应自己算：几下早反射 + 越高频越快消失的尾巴，再用快速傅里叶卷上去 ---- */
+/* ---- Reverb: a concert hall of modest size. The impulse response is computed here: a few early reflections and a tail whose high frequencies die away faster, applied with a fast Fourier transform convolution ---- */
 const fft = (() => { const S = 1 << 17, C = new Float64Array(S / 2), Z = new Float64Array(S / 2), B = new Uint32Array(S); for (let i = 0; i < S / 2; i++) { C[i] = Math.cos((TAU * i) / S); Z[i] = Math.sin((TAU * i) / S); } for (let i = 0; i < S; i++) B[i] = (B[i >> 1] >> 1) | (i & 1 ? S >> 1 : 0); const run = (x, y, inv) => { for (let i = 0; i < S; i++) { const j = B[i]; if (j > i) { let t = x[i]; x[i] = x[j]; x[j] = t; t = y[i]; y[i] = y[j]; y[j] = t; } } const sg = inv ? 1 : -1; for (let n = 2; n <= S; n <<= 1) { const h = n >> 1, st = S / n; for (let o = 0; o < S; o += n) for (let k = 0, i = o, w = 0; k < h; k++, i++, w += st) { const j = i + h, c = C[w], s = sg * Z[w], xr = x[j] * c - y[j] * s, xi = x[j] * s + y[j] * c; x[j] = x[i] - xr; y[j] = y[i] - xi; x[i] += xr; y[i] += xi; } } }; return { S, run }; })();
 { const { S, run } = fft, M = Math.round(1.7 * SR), ir = [new Float64Array(S), new Float64Array(S)]; for (const h of ir) { let l1 = 0, l2 = 0, hp = 0, x1 = 0; for (let i = 0; i < M; i++) { const t = i / SR, n = rnd() * 2 - 1; l1 += 0.035 * (n - l1); l2 += 0.33 * (n - l2); const y = 2.6 * l1 * Math.exp((-6.9 * t) / 1.8) + 1.15 * (l2 - l1) * Math.exp((-6.9 * t) / 1.55) + 0.55 * (n - l2) * Math.exp((-6.9 * t) / 0.7), z = y * clamp((t - 0.014) / 0.05) * clamp((M / SR - t) / 0.3); hp = 0.985 * (hp + z - x1); x1 = z; h[i] = hp; } let e = 0; for (let i = 0; i < M; i++) e += h[i] * h[i]; const g = 1 / Math.sqrt(e); for (let i = 0; i < M; i++) h[i] *= g; for (let k = 0; k < 9; k++) h[Math.round((0.009 + 0.0085 * k + 0.004 * rnd()) * SR)] += (rnd() > 0.5 ? 1 : -1) * 0.26 * 0.82 ** k; }
   const hx = ir[0], hy = ir[1]; run(hx, hy, false); const hop = S - M, x = new Float64Array(S), y = new Float64Array(S), HL = [new Float64Array(S), new Float64Array(S)], HR = [new Float64Array(S), new Float64Array(S)]; for (let k = 0; k < S; k++) { const j = (S - k) % S; HL[0][k] = (hx[k] + hx[j]) / 2; HL[1][k] = (hy[k] - hy[j]) / 2; HR[0][k] = (hy[k] + hy[j]) / 2; HR[1][k] = (hx[j] - hx[k]) / 2; }
   const oL = new Float32Array(N), oR = new Float32Array(N), P = new Float64Array(S), Q = new Float64Array(S); for (let o = 0; o < N; o += hop) { x.fill(0); y.fill(0); const n = Math.min(hop, N - o); for (let i = 0; i < n; i++) { x[i] = wet.L[o + i]; y[i] = wet.R[o + i]; } run(x, y, false); for (let k = 0; k < S; k++) { const j = (S - k) % S, lr = (x[k] + x[j]) / 2, li = (y[k] - y[j]) / 2, rr = (y[k] + y[j]) / 2, ri = (x[j] - x[k]) / 2, ar = lr * HL[0][k] - li * HL[1][k], ai = lr * HL[1][k] + li * HL[0][k], br = rr * HR[0][k] - ri * HR[1][k], bi = rr * HR[1][k] + ri * HR[0][k]; P[k] = ar - bi; Q[k] = ai + br; } run(P, Q, true); for (let i = 0, m = Math.min(S, N - o); i < m; i++) { oL[o + i] += P[i] / S; oR[o + i] += Q[i] / S; } }
-  wetB.L.set(oL); wetB.R.set(oR); } lap('混响卷好');
+  wetB.L.set(oL); wetB.R.set(oR); } lap('Reverb done');
 
-/* ---- 母带：切掉听不见的低频，轻压，对准响度，限幅 ---- */
+/* ---- Mastering: cut inaudible lows, light compression, loudness target, limiter ---- */
 const quiet = b => A.energyAt(b) < 0.05, out2 = bus(); { const eq = () => { const h = bq('hp', 30), m = bq('bp', 330, 0.9), t = bq('hp', 2600, 0.6); return x => { x = h(x); return x - 0.17 * m(x) + 0.36 * t(x); }; }, hL = eq(), hR = eq(); let g = 1; for (let i = 0; i < N; i++) { if (i % 256 === 0) g += 0.12 * ((quiet(i / SR / spb) ? dbl(-7) : 1) - g); const f = clamp((N - i) / (0.35 * SR)); out2.L[i] = hL(bed.L[i] + fx.L[i] + wetB.L[i] * g) * f; out2.R[i] = hR(bed.R[i] + fx.R[i] + wetB.R[i] * g) * f; } }
 comp(out2, -14, 1.5, 0.03, 0.25, 0);
 const LUFS = d => { const m = ku(d), B = []; for (let t = 0; t + 0.4 <= F.dur; t += 0.1) B.push(m(t, t + 0.4)); const avg = q => 10 * Math.log10(q.reduce((s, x) => s + 10 ** (x / 10), 0) / Math.max(1, q.length)), p = B.filter(x => x > -70), r = avg(p) - 10; return avg(p.filter(x => x > r)); };
 const limit = (d, c) => { const A2 = Math.round(0.004 * SR), g = new Float32Array(N + A2).fill(1); let hit = 0; for (let i = 0; i < N; i++) { const p = Math.max(Math.abs(d.L[i]), Math.abs(d.R[i])), q = i + 1 < N ? Math.max(Math.abs(d.L[i] + d.L[i + 1]), Math.abs(d.R[i] + d.R[i + 1])) * 0.62 : 0, m = Math.max(p, q); if (m > c) { g[i] = c / m; hit++; } } const m2 = new Float32Array(N), dq = new Int32Array(N + A2); let h = 0, t = 0; for (let i = 0; i < N + A2; i++) { while (t > h && g[dq[t - 1]] >= g[i]) t--; dq[t++] = i; if (dq[h] < i - 2 * A2) h++; if (i >= A2) m2[i - A2] = g[dq[h]]; } let r = 1, s = 1; const rel = 1 - Math.exp(-1 / (0.07 * SR)), sm = 1 - Math.exp(-1 / (0.0009 * SR)); for (let i = 0; i < N; i++) { r = m2[i] < r ? m2[i] : r + rel * (m2[i] - r); s += sm * (r - s); const k = Math.min(s, 1); d.L[i] = clamp(d.L[i] * k, -c, c); d.R[i] = clamp(d.R[i] * k, -c, c); } return hit / N; };
-const TARGET = +(a.lufs ?? -15); let hit = 0; for (let k = 0; k < 2; k++) { const g = dbl(TARGET - LUFS(out2)); for (let i = 0; i < N; i++) { out2.L[i] *= g; out2.R[i] *= g; } hit = limit(out2, 0.86); } const final = LUFS(out2); lap(`母带 ${final.toFixed(1)} LUFS，限幅碰到 ${(hit * 100).toFixed(2)}% 的采样`);
+const TARGET = +(a.lufs ?? -15); let hit = 0; for (let k = 0; k < 2; k++) { const g = dbl(TARGET - LUFS(out2)); for (let i = 0; i < N; i++) { out2.L[i] *= g; out2.R[i] *= g; } hit = limit(out2, 0.86); } const final = LUFS(out2); lap(`Master: ${final.toFixed(1)} LUFS, limiter touched ${(hit * 100).toFixed(2)}% of the samples`);
 
-/* ---- 写文件 ---- */
+/* ---- Writing the file ---- */
 fs.mkdirSync(path.dirname(out), { recursive: true }); const inter = new Float32Array(N * 2); for (let i = 0; i < N; i++) { inter[2 * i] = out2.L[i]; inter[2 * i + 1] = out2.R[i]; }
 const enc = (dst, opt) => new Promise((ok, no) => { const p = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'f32le', '-ar', String(SR), '-ac', '2', '-i', '-', ...opt, dst], { stdio: ['pipe', 'inherit', 'inherit'] }); p.on('close', c => (c ? no(new Error('ffmpeg ' + c)) : ok())); p.stdin.on('error', () => {}); p.stdin.end(Buffer.from(inter.buffer)); });
 await Promise.all([enc(out, /\.wav$/.test(out) ? ['-c:a', 'pcm_s16le'] : ['-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']), ...(a.wav ? [enc(path.resolve(a.wav), ['-c:a', 'pcm_s16le'])] : [])]);
 if (a.notes) fs.writeFileSync(path.resolve(a.notes), JSON.stringify({ notes: smp.map(n => [n.inst, n.role, n.key, +(n.t0 + n.lat).toFixed(3), +n.t1.toFixed(3), +n.db.toFixed(1), n.stem.split('|')[0]]).concat(A.notes.filter(n => SYN[n.inst]).map(n => [n.inst, n.role, n.key, +n.t0.toFixed(3), +n.t1.toFixed(3), +n.db.toFixed(1), 'bed'])), chords: A.chords.map(([b, c]) => [b, c.root, c.kind, c.name]), scenes: A.scenes }));
 if (a.report) { const m = ku(out2), mb = ku(bed), mf = ku(fx); fs.writeFileSync(path.resolve(a.report), JSON.stringify({ final, segs: segs.map(s => ({ ...s, out: m(s.t0, s.t1), bed: mb(s.t0, s.t1), fx: mf(s.t0, s.t1) })), clips: [...clips].map(([k, c]) => [k, +c.dB.toFixed(1)]) })); }
-/* 节奏检查：重音离最近的十六分音符有多远。 */
+/* Rhythm check: how far each accent is from the nearest sixteenth note. */
 const hits = F.sounds.filter(s => ['land', 'snap', 'click', 'thud', 'boom', 'toggle', 'snapback', 'glass', 'chime', 'camera'].includes(s.name)), off = hits.map(s => [s, Math.abs(s.t / spb - Math.round((s.t / spb) * 4) / 4) * spb]).filter(q => q[1] > 0.026);
-console.log(`完成：${out}  ${F.dur} 秒，${(fs.statSync(out).size / 1048576).toFixed(1)} MB\n重音 ${hits.length} 个，${hits.length - off.length} 个踩在十六分音符上，其余是三连音和加速；有 ${nudged} 个声音往格子上推了不到两帧` + (off.length && a.off ? `\n没踩上的：${off.map(([s, d]) => `${s.name} ${s.t.toFixed(2)}s（差 ${(d * 1000).toFixed(0)} 毫秒）`).join('、')}` : ''));
+console.log(`Done: ${out}  ${F.dur} s, ${(fs.statSync(out).size / 1048576).toFixed(1)} MB\nAccents: ${hits.length}, of which ${hits.length - off.length} fall on a sixteenth note; the rest are triplets and accelerations. ${nudged} sounds were moved onto the grid by less than two frames` + (off.length && a.off ? `\nOff the grid: ${off.map(([s, d]) => `${s.name} ${s.t.toFixed(2)} s (off by ${(d * 1000).toFixed(0)} ms)`).join(', ')}` : ''));

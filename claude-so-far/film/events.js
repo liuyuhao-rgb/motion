@@ -1,4 +1,4 @@
-/* 由 timeline.json 生成：id → [日期, 画面字幕, 级别] */
+/* Generated from timeline.json: id → [date, caption on screen, tier] */
 window.EVENTS = {
 "2023-03-14-claude": [
 "2023-03-14",

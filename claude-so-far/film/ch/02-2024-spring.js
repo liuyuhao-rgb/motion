@@ -1,15 +1,15 @@
-/* 2024 春：Claude 3 一家三口 → 挤进 iPhone → 五个席位 */
+/* Spring 2024: the Claude 3 family of three → squeezed into an iPhone → five seats */
 (() => {
   const { ease, mix, clamp, track, span, typed } = FilmKit, { css, icon, spark, blocks, art, xf, plan, ring } = Kit, { txt, box, flex, row, win } = UI, C = 14, Q = ease.inOutQuint, FLOOR = 720;
-  /* 名字就是体裁：俳句 5-7-5，十四行诗 14 行，Opus 是大部头。三个人正好用完上一章的 200 个方块。 */
+  /* The names are forms: a haiku is 5-7-5, a sonnet has 14 lines, an opus is a big work. Together the three use exactly the 200 blocks from the previous chapter. */
   const HAIKU = ['.#####.', '#o###o#', '.#####.', '.#...#.'], SONNET = ['#####.', '######', '#o##o#', '####..', '#####.', '######', '#####.', '####..', '#####.', '######', '#####.', '####..', '#####.', '######', '.#..#.'], OPUS = ['###########', '###########', '##o#####o##', '###########', '###########', '###########', '###########', '###########', '###########', '###########', '.#.#...#.#.'];
-  /* iPhone 锁屏通知：次要更新在手机里一条条落下来 */
+  /* iPhone Lock Screen notifications: minor updates drop in one by one on the phone */
   const lockNote = (c, body, id, q, y, hold = 5) => { const e = Kit.ev(id), el = box(body, 14, y, 365, 74, { r: 20, bg: 'rgba(255,255,255,.82)', shadow: '0 6px 20px rgba(20,20,19,.04)', html: `<div style="left:12px;top:15px">${Kit.clawdIcon(44)}</div><div style="left:68px;top:14px;font:600 16px/1.2 var(--system);color:#141413">Claude</div><div style="right:14px;top:15px;font:400 13px/1.2 var(--system);color:#5E5D59">${e.date.slice(5).replace('-', '/')}</div><div style="left:68px;top:36px;font:450 16px/1.3 var(--system);color:#1F1E1D;letter-spacing:-.01em">${e.text}</div>` }); c.move(el, [[q - 0.02, { y: -50, o: 0, s: 0.9 }], [q + 0.42, { y: 0, o: 1, s: 1 }, ease.spring(0.62, 9)], [q + hold, {}], [q + hold + 0.3, { o: 0 }]]); c.film.cue({ id, start: c.b(q), end: c.b(q + hold) }); c.sfx(q, 'note', { gain: 0.5 }); return el; };
   Kit.lockNote = lockNote;
 
   Kit.chapter('2024', 30, { clawd: { alpha: 0 } }, c => {
     const { b } = c, S = 30; c.ground(0, '#BCD1CA', { from: [960, 470], d: 0.8 });
-    /* 0 – 11 拍：三种体型，三种拍子。小的走八分音符，中的走四分，大的走二分 */
+    /* Beats 0 – 11: three builds, three rhythms. The small one steps in eighth notes, the middle one in quarters, the big one in halves */
     const from = xf(Kit.ring200, 960, 470, { sx: 0.1, sy: 0.1, r: 1.2 }).map(q => [q[0], q[1], 14, q[3]]), H = art(HAIKU, 430, FLOOR, S), N = art(SONNET, 880, FLOOR, S), O = art(OPUS, 1420, FLOOR, S), all = [...H.cells, ...N.cells, ...O.cells], fly = plan(from, all, { seed: 21, late: 0.5, arc: 190, spin: 4 }), sv = c.svgAt(30), sw = blocks(sv, { cast: 0.2 }), nh = H.cells.length, nn = N.cells.length;
     const hits = { h: [], n: [], o: [] }; for (let q = 2.5; q < 10; q += 0.5) hits.h.push(q); for (let q = 4; q < 10; q += 1) hits.n.push(q); for (let q = 5; q < 10; q += 2) hits.o.push(q); [hits.h, hits.n, hits.o].forEach(l => l.push(10));
     const jump = (t, list, d, h) => { let y = 0, sq = 0; for (const q of list) { const s = b(q) - t; if (s > 0 && s < d) { const u = 1 - s / d; y = Math.max(y, 4 * h * u * (1 - u)); } sq += ring(t, b(q), 11, 22); } return { y, sq }; };
@@ -19,13 +19,13 @@
       const h = jump(t, hits.h, 0.2, 62), n = jump(t, hits.n, 0.34, 46), o = jump(t, hits.o, 0.42, 40), sway = 0.07 * Math.sin((c.n(t) - 4) * Math.PI) * span(t, b(4), b(5)) * (1 - span(t, b(9.5), b(10))), bend = l => l.map(p => { const u = (FLOOR - p[1]) / (15 * S); return [p[0] + sway * 900 * u * u, p[1], p[2], sway * 2 * u, p[4]]; });
       const HH = { y: -h.y, sx: 1 + 0.16 * h.sq, sy: 1 - 0.2 * h.sq }, NN = { y: -n.y, sx: 1 + 0.1 * n.sq, sy: 1 - 0.1 * n.sq }, OO = { y: -o.y, sx: 1 + 0.06 * o.sq, sy: 1 - 0.08 * o.sq }, blink = q => 1 - 0.95 * Math.sin(Math.PI * clamp((t - b(q)) / 0.16));
       sw.draw([...xf(H.cells, 430, FLOOR, HH), ...bend(xf(N.cells, 880, FLOOR, NN)), ...xf(O.cells, 1420, FLOOR, OO)], { eyes: [...xf(H.eyes, 430, FLOOR, HH).map(e => [e[0], e[1], e[2], 0, blink(6.25)]), ...bend(xf(N.eyes, 880, FLOOR, NN)).map(e => [e[0], e[1], e[2], 0, blink(7.3)]), ...xf(O.eyes, 1420, FLOOR, OO).map(e => [e[0], e[1], e[2] * 1.05, 0, blink(8.2)])] }); }, 0, 11.6);
-    /* 三张剪纸垫在身后，一条墨线当地面 */
+    /* Three paper cut-outs stand behind them, and one ink line is the ground */
     c.paper(FX.disc(430, 566, 158, { seed: 3, n: 15 }), 1.7, { off: 10.3 }); c.paper(FX.paper([[716, 726], [734, 360], [800, 262], [888, 232], [984, 268], [1040, 372], [1052, 724]], { seed: 5, amp: 5 }), 3, { off: 10.4, r: 5 }); c.paper(FX.paper([[1196, 350], [1642, 322], [1662, 726], [1180, 722]], { seed: 8, amp: 6 }), 4.4, { off: 10.5 });
     c.line([[150, FLOOR + 6], [520, FLOOR + 3], [960, FLOOR + 8], [1400, FLOOR + 2], [1780, FLOOR + 7]], 1.2, 2.6, { off: 10.3, od: 0.8, w: 13, z: 29 }); hits.o.forEach(q => c.burst(q, { x: 1420, y: FLOOR - 8, r: 268, len: 60, sides: true, w: 12 }));
     c.show(sv, 0, 11.6); c.cap('2024-03-04-claude-3', 1, 11); c.note('2024-03-13-claude-3-haiku', 9.5, 5);
     c.sfx(0, 'scatter', { d: 0.9, gain: 0.7 }); hits.h.forEach((q, i) => c.sfx(q, 'beep', { deg: [5, 7, 8, 7, 6, 8, 9, 7][i % 8], gain: 0.28, x: 430 })); hits.n.forEach((q, i) => c.sfx(q, 'marimba', { deg: [2, 4, 3, 1][i % 4], gain: 0.55, x: 880 })); hits.o.forEach(q => { c.sfx(q, 'thud', { gain: 0.85, x: 1420 }); c.jolt(q, 7); }); c.sfx(10.5, 'scatter', { d: 0.5, gain: 0.5 }); c.sfx(11.6, 'land', { deg: 0, gain: 0.7 });
 
-    /* 12 – 21 拍：窗口两边的墙往里挤，网页一次次重排，最后"啪"地变成 iPhone */
+    /* Beats 12 – 21: the walls on both sides of the window push in, the page reflows again and again, and finally it snaps into an iPhone */
     const PH = 840, K = PH / 876, sw0 = 393 * K, sh0 = 852 * K, PX = 960 - sw0 / 2, PY = 30 + 12 * K, frame = track([[b(11.4), { x: 960, y: 520, w: 0, h: 0, r: 14 }], [b(12), { x: 260, y: 40, w: 1400, h: 830, r: 14 }, ease.spring(0.72, 10)], [b(13) - 0.12, { x: 260, y: 40, w: 1400, h: 830, r: 14 }], [b(13), { x: 420, y: 40, w: 1080, h: 830, r: 16 }, ease.in], [b(14) - 0.12, { x: 428, y: 40, w: 1064, h: 830, r: 16 }], [b(14), { x: 580, y: 40, w: 760, h: 830, r: 22 }, ease.in], [b(15) - 0.12, { x: 586, y: 40, w: 748, h: 830, r: 22 }], [b(15), { x: PX, y: PY, w: sw0, h: sh0, r: 55 * K }, ease.in]]);
     const web = box(c.root, 0, 0, 10, 10, { bg: '#F0EEE6', clip: true, z: 10, shadow: '0 12px 36px rgba(20,20,19,.07), 0 0 0 1px rgba(0,0,0,.10)' }), chrome = Apple.window(web, { kind: 'browser', url: 'claude.ai', s: 1.33 }), logo = flex(web, 0, 0, `${spark(34)}<span>Claude</span>`, { font: 'serif', size: 38, weight: 500, color: '#262624', gap: 10, just: 'center' }), ask = txt(web, 0, 0, 'What can I help you with?', 60, { font: 'serif', align: 'center', color: '#3D3D3A', wrap: true, lh: 1.18 }), inp = box(web, 0, 0, 10, 110, { r: 24, bg: '#FAF9F5', line: '#DEDCD1' }), typ = txt(inp, 22, 18, '', 23, { color: '#262624' }), upB = flex(inp, 0, 0, icon('up', 26, '#fff', 2.4), { w: 46, h: 46, r: 23, bg: '#4A3AA7', just: 'center' }), ics = flex(inp, 20, 66, ['camera', 'image', 'file'].map(n => icon(n, 27, '#4F8CCF', 1.8)).join(''), { gap: 26 });
     c.show(web, 11.4, 30);
@@ -36,7 +36,7 @@
     c.cap('2024-05-01-ios-app', 12, 20.6); [13, 14, 15].forEach((q, i) => { c.sfx(q, 'thud', { gain: 0.6 + i * 0.15 }); c.sfx(q - 0.24, 'slide', { d: 0.12, gain: 0.4 }); c.sfx(q, 'stretch', { from: i * 2, to: i * 2 + 3, d: 0.3, gain: 0.3 }); c.jolt(q, 7 + i * 4); }); c.sfx(15.05, 'snap', { gain: 0.9 }); c.sfx(17, 'glass', { gain: 0.5, pitch: 5 }); c.sfx(17, 'beep', { deg: 7, gain: 0.4 });
     c.cam(11, { x: 960, y: 540, k: 1 }); c.cam(15, { x: 960, y: 520, k: 1.05 }, ease.inOut); c.cam(16.5, { x: 960, y: 500, k: 1.1 }, ease.inOut); c.cam(20.6, { x: 960, y: 520, k: 1.12 }, ease.linear); c.cam(21.4, { x: 960, y: 540, k: 1 }, Q);
 
-    /* 21 – 27 拍：Team。手机像一副牌展开成五台，每人 30 美元 */
+    /* Beats 21 – 27: Team. The phone fans out like a hand of cards into five, $30 per person */
     c.ground(21, '#CBCADB', { from: [960, 470], d: 0.7 }); const seats = [-2, -1, 1, 2].map(i => { const p = Apple.phone(c.root, { h: PH, bg: '#F0EEE6' }); css(p.el, { left: 960 - 417 * K / 2, top: 30, zIndex: 8 - Math.abs(i) }); make2(p.body); return { i, el: p.el, svg: seatSvg(p.body) }; });
     function make2(body) { flex(body, 0, 76, `${spark(34)}<span>Claude</span>`, { w: 393, just: 'center', font: 'serif', size: 38, weight: 500, color: '#262624', gap: 10 }); txt(body, 24, 192, 'What can I help you with?', 41, { w: 345, font: 'serif', align: 'center', wrap: true, color: '#3D3D3A', lh: 1.18 }); box(body, 12, 706, 369, 110, { r: 24, bg: '#FAF9F5', line: '#DEDCD1' }); }
     function seatSvg(body) { const s = FX.svg(body, 'svg', { width: 393, height: 852 }); css(s, { position: 'absolute', left: 0, top: 0, overflow: 'visible' }); return s; }
@@ -45,12 +45,12 @@
     c.draw(t => { const p = spread(t), sc = mix(1, 0.8, p); seats.forEach((s, k) => { css(s.el, { transform: `translate(${s.i * 344 * p}px, ${mix(0, -44, p)}px) scale(${sc})`, display: p > 0.004 ? '' : 'none' }); if (p > 0.004) seatRig[k].draw(seatPose[k](t)); }); css(phone.el, { transform: `translate(0px, ${mix(0, -44, p)}px) scale(${sc})` }); css(web, { transform: `translate(0px, ${mix(0, -44, p)}px) scale(${sc})`, transformOrigin: `${960 - PX}px ${450 - PY}px` }); }, 21, 27.2);
     for (const s of seats) c.show(s.el, 21, 27.2); c.cap('2024-05-01-team-plan', 21.4, 26.8); [0, 1, 2, 3, 4].forEach(i => [23, 25].forEach(q => c.sfx(q + i * 0.25, 'marimba', { deg: i + (q > 24 ? 2 : 0), gain: 0.5, x: 270 + i * 344 }))); c.sfx(21, 'whoosh', { d: 0.4, gain: 0.7 }); c.sfx(26.95, 'snap', { gain: 0.7 });
 
-    /* 27 – 30 拍：锁屏上落下三条通知，手机放倒，变成下一章的窗口 */
+    /* Beats 27 – 30: three notifications land on the Lock Screen, then the phone turns on its side and becomes the next chapter's window */
     const lock = box(phone.body, 0, 0, 393, 852, { r: 0, bg: '#6A9BCC', html: '<div style="left:0;width:393px;top:96px;text-align:center;font:500 22px/1.2 var(--system);color:rgba(255,255,255,.92)">Wednesday, June 5</div><div style="left:0;width:393px;top:120px;text-align:center;font:600 98px/1.1 var(--system);color:#fff;letter-spacing:-.02em">9:41</div>' }); UI.wall(lock, '#6A9BCC', { w: 393, h: 852, k: 0.7, z: -1, seed: 5 }); c.move(lock, [[26.9, { o: 0 }], [27.05, { o: 1 }]]);
     lockNote(c, lock, '2024-05-14-europe', 27, 330, 3); lockNote(c, lock, '2024-05-30-tool-use', 27.5, 414, 3); lockNote(c, lock, '2024-06-05-canada', 28, 498, 3);
     c.ground(29, '#E3DACC', { from: [960, 470], d: 0.6 }); const lay = (t, el, o) => { const p = span(t, b(29), b(30), ease.in); css(el, { transform: `rotate(${-90 * p}deg) scale(${mix(1, 1.62, p)})`, transformOrigin: o }); }; c.draw(t => { lay(t, phone.el, `${417 * K / 2}px 420px`); lay(t, web, `${960 - PX}px ${450 - PY}px`); css(lock, { opacity: 1 - span(t, b(29.5), b(30)) }); }, 29, 30.1); c.sfx(29, 'whoosh', { d: 0.5, gain: 0.8 });
 
-    /* 表演 */
+    /* Performance */
     const V = c.clawd, inY = PY + sh0 - 146; c.cut(11.6, { x: 960, y: FLOOR, k: 1.5 }); V('hit', 11.6, { k: 0.9 }); V('look', 12.2, { x: -1, y: 0, face: -0.2 }); V('look', 12.6, { x: 1, y: 0, face: 0.2 });
     V('to', 12.8, { la: 0, ra: 0, lr: 3.4, rr: 3.4, d: 0.1 }); [[13, 7.8, 6.8, 1.6], [14, 6.4, 8.2, 1.3], [15, 4.4, 11, 0.6]].forEach(([q, w, h, r]) => { V('to', q - 0.04, { w, h, lr: r, rr: r, open: 1.4, d: 0.09, by: ease.out }); V('hit', q, { k: 0.5 }); }); V('to', 15.3, { open: 0.3, d: 0.1 });
     V('to', 16, { w: 9, h: 6, lr: 1, rr: 1, open: 1, k: 1.25, d: 0.12, by: ease.out }); c.cut(16.1, { x: 960, y: FLOOR, k: 1.25 }); V('hop', null, { on: 17.8, to: [960, inY], height: 25, antic: 0.2, quiet: 1 }); V('look', 18.2, { x: 0.2, y: 1 }); V('type', 18.6, { d: 1, cps: 12 }); V('look', 20.3, {});

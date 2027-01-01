@@ -1,14 +1,14 @@
-/* 苹果系统零件：macOS 窗口、iPhone、Apple Watch、光标。全片的操作系统元素都用这里的，不要自己另画，也不要出现别家系统的样子。
-   先加载 runtime.js。系统文字用 var(--system)。尺寸单位是苹果的 pt，乘以 s 得到画面像素；1600 像素宽的窗口用 s = 1.33 左右。
-   const w = Apple.window(document.getElementById('win'), { kind: 'browser', url: 'claude.ai' });   // 往已有元素里加窗口框
-   w.bar = 顶栏高度（像素），界面内容从它下面开始排。 */
+/* Apple system parts: macOS windows, iPhone, Apple Watch, cursors. Every operating-system element in the film comes from here. Don't draw your own, and don't show another company's system.
+   Load runtime.js first, then this file. Use var(--system) for system text. Sizes are in Apple points; multiply by s to get pixels in the frame. For a window 1600 pixels wide, use s = 1.33 or so.
+   const w = Apple.window(document.getElementById('win'), { kind: 'browser', url: 'claude.ai' });   // adds a window frame to an existing element
+   w.bar = height of the top bar in pixels; the content starts below it. */
 (() => {
   const NS = 'http://www.w3.org/2000/svg', el = (parent, html) => { parent.insertAdjacentHTML('beforeend', html); return parent.lastElementChild; };
   const icon = (d, s, extra = '') => `<svg viewBox="0 0 24 24" width="${20 * s}" height="${20 * s}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="position:static;display:block;${extra}"><path d="${d}"/></svg>`;
   const I = { side: 'M4 5.5h16v13H4zM9.5 5.5v13', back: 'M14.5 5.5L8 12l6.5 6.5', next: 'M9.5 5.5L16 12l-6.5 6.5', lock: 'M7 11h10v8H7zM9 11V8.5a3 3 0 016 0V11', share: 'M12 15V4M8 7.5L12 3.8l4 3.7M7 11H5.5v9h13v-9H17', plus: 'M12 5v14M5 12h14', tabs: 'M8 8h12v12H8zM5 16V5h11' };
   const LIGHTS = ['#FF5F57', '#FEBC2E', '#28C840'], RING = ['#E0443E', '#DEA123', '#1AAB29'];
 
-  /* kind：browser = Safari 样式的顶栏（网页时期用）；terminal = 终端标题栏；app = 只有三个圆点，浮在内容上（Claude 桌面版用）。 */
+  /* kind: browser = Safari-style top bar (for the web years); terminal = terminal title bar; app = only the three dots, floating over the content (for the Claude desktop app). */
   function windowFrame(win, { kind = 'app', title = '', url = '', dark = false, s = 1.33 } = {}) {
     const H = kind === 'browser' ? 52 * s : kind === 'terminal' ? 30 * s : 0, cy = kind === 'browser' ? 26 * s : kind === 'terminal' ? 15 * s : 20 * s, x0 = kind === 'terminal' ? 16 * s : 22 * s, C = dark ? { bg: '#2B2B2D', line: '#000000', ink: '#C9C9CE', pill: '#1C1C1E' } : { bg: '#F6F5F4', line: '#DCDAD7', ink: '#5B5A5E', pill: '#E7E6E4' };
     const bar = el(win, `<div class="mac-bar" style="position:absolute;left:0;right:0;top:0;height:${H}px;${H ? `background:${C.bg};border-bottom:1px solid ${C.line};` : ''}color:${C.ink};font:500 ${13 * s}px/1 var(--system);z-index:5"></div>`);
@@ -18,7 +18,7 @@
     if (kind === 'terminal') label = put(`<span style="position:static;font-weight:600">${title}</span>`, 'left:0;right:0;justify-content:center').firstElementChild;
     return { el: bar, bar: H, lights, label }; }
 
-  /* iPhone 正面。h = 画面里的高度（像素）。内容放进 body，坐标用 pt（393 × 852），顶部 59 和底部 34 是安全区。 */
+  /* iPhone from the front. h = height in the frame, in pixels. Put the content in body, in pt (393 × 852); the top 59 and the bottom 34 are safe areas. */
   function phone(parent, { h = 900, dark = false, time = '9:41', bg = '#FAF9F5' } = {}) { const k = h / 876, ink = dark ? '#fff' : '#000';
     const root = el(parent, `<div class="iphone" style="position:absolute;width:${417 * k}px;height:${h}px"><div style="position:absolute;left:0;top:0;width:417px;height:876px;transform-origin:0 0;transform:scale(${k});border-radius:67px;background:#141413">
       <div style="position:absolute;left:-3px;top:176px;width:3px;height:32px;border-radius:2px 0 0 2px;background:#141413"></div><div style="position:absolute;left:-3px;top:236px;width:3px;height:60px;border-radius:2px 0 0 2px;background:#141413"></div><div style="position:absolute;left:-3px;top:312px;width:3px;height:60px;border-radius:2px 0 0 2px;background:#141413"></div><div style="position:absolute;right:-3px;top:258px;width:3px;height:96px;border-radius:0 2px 2px 0;background:#141413"></div>
@@ -27,11 +27,11 @@
         <div class="island" style="position:absolute;left:133.500px;top:11px;width:126px;height:37px;border-radius:19px;background:#000"></div><div style="position:absolute;left:127px;bottom:8px;width:139px;height:5px;border-radius:3px;background:${ink}"></div></div></div></div>`);
     return { el: root, k, body: root.querySelector('.body'), screen: root.querySelector('.screen'), island: root.querySelector('.island') }; }
 
-  /* Apple Watch 正面。屏幕内容放进 body，坐标用 pt（208 × 248）。 */
+  /* Apple Watch from the front. Put the screen content in body, in pt (208 × 248). */
   function watch(parent, { h = 620, time = '10:09' } = {}) { const k = h / 392, root = el(parent, `<div class="watch" style="position:absolute;width:${252 * k}px;height:${h}px"><div style="position:absolute;left:0;top:0;width:252px;height:392px;transform-origin:0 0;transform:scale(${k})"><div style="position:absolute;left:40px;top:0;width:164px;height:392px;border-radius:22px;background:#30302E"></div><div style="position:absolute;right:-7px;top:118px;width:12px;height:42px;border-radius:0 6px 6px 0;background:#73726C"></div><div style="position:absolute;right:-3px;top:204px;width:6px;height:68px;border-radius:0 4px 4px 0;background:#5E5D59"></div><div style="position:absolute;left:0;top:50px;width:248px;height:292px;border-radius:78px;background:#141413;box-shadow:inset 0 0 0 4px #5E5D59"></div>
       <div style="position:absolute;left:20px;top:72px;width:208px;height:248px;border-radius:56px;overflow:hidden;background:#000;color:#fff"><div class="body" style="position:absolute;inset:0"></div><span style="position:absolute;right:26px;top:12px;font:600 16px/1 var(--system)">${time}</span></div></div></div>`); return { el: root, k, body: root.querySelector('.body') }; }
 
-  /* 鼠标：arrow 箭头，hand 小手，text 是输入文字时的 I 形，外形在 clawd.js 的 SKIN 里。draw({ x, y, k, kind })，(x, y) 是点击的那一点，k = 放大倍数，成片里至少用 2.5，太小看不清。 */
+  /* Pointers: arrow, hand, and text, the I-beam shown while typing. The shapes are in SKIN in clawd.js. draw({ x, y, k, kind }): (x, y) is the click point, k = magnification. Use at least 2.5 in the film; anything smaller is hard to see. */
   function cursor(svg) { const S = Clawd.SKIN, make = (p, t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; }, g = make(svg, 'g', { 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }), path = p => 'M' + p.map(q => q.map(n => n.toFixed(3)).join(' ')).join('L') + 'Z', parts = {};
     for (const n of ['cursor', 'hand']) { const s = S[n], d = s.poly.map(path).join(''), q = make(g, 'g', { transform: `translate(${-s.tip[0]} ${-s.tip[1]})` }); make(q, 'path', { d, fill: s.line, stroke: s.line, 'stroke-width': 2 * s.lw }); make(q, 'path', { d, fill: s.fill }); parts[n === 'cursor' ? 'arrow' : n] = q; }
     const t = S.text; parts.text = make(g, 'g', { fill: 'none', transform: `scale(${t.s}) translate(${-t.at[0]} ${-t.at[1]})` }); make(parts.text, 'path', { d: t.d, stroke: t.line, 'stroke-width': t.w[1] }); make(parts.text, 'path', { d: t.d, stroke: t.fill, 'stroke-width': t.w[0] });

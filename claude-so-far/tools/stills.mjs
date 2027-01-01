@@ -1,16 +1,16 @@
 #!/usr/bin/env node
-/* 不渲染视频，直接看画面。
-   node stills.mjs film/index.html --at 3,7.5,12                              每个时间点一张图，存到 out/stills
-   node stills.mjs film/index.html --every 2 [--from 0 --to 60]                缩略图拼版，每张 20 帧，标有时间
-   node stills.mjs film/index.html --burst 12.4 [--step 0.1]                   连续 20 帧拼在一张图上，用来判断一段转场
-   node stills.mjs film/index.html --at 12 --crop 600,300,800,450 --scale 2    放大局部看细节 */
+/* Look at the picture without rendering a video.
+   node stills.mjs film/index.html --at 3,7.5,12                              one picture per time, saved to out/stills
+   node stills.mjs film/index.html --every 2 [--from 0 --to 60]                contact sheets of 20 frames each, labelled with the time
+   node stills.mjs film/index.html --burst 12.4 [--step 0.1]                   20 consecutive frames on one sheet, for judging a transition
+   node stills.mjs film/index.html --at 12 --crop 600,300,800,450 --scale 2    enlarges one area to show the details */
 import fs from 'node:fs'; import path from 'node:path';
 import { args, launch, serve, open } from './lib.mjs';
-const a = args(), file = a._[0]; if (!file) { console.error('用法：node stills.mjs film/index.html --at 3,7.5 | --every 2 | --burst 12.4'); process.exit(2); }
+const a = args(), file = a._[0]; if (!file) { console.error('Usage: node stills.mjs film/index.html --at 3,7.5 | --every 2 | --burst 12.4'); process.exit(2); }
 const out = path.resolve(a.out || 'out/stills'); fs.mkdirSync(out, { recursive: true });
 const srv = await serve(file), browser = await launch();
 const v = await open(browser, srv.url, { scale: +(a.scale || 1) }), D = v.meta.duration, label = t => t.toFixed(2).padStart(6, '0');
-if (v.errors.length) console.log('页面报错：\n  ' + v.errors.slice(0, 8).join('\n  '));
+if (v.errors.length) console.log('Page errors:\n  ' + v.errors.slice(0, 8).join('\n  '));
 let times, sheet = false;
 if (a.at) times = String(a.at).split(',').map(Number);
 else if (a.burst) { const s = +(a.step || 0.1); times = Array.from({ length: 20 }, (_, i) => +a.burst + i * s); sheet = true; }

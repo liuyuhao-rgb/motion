@@ -1,8 +1,8 @@
-/* 官方界面和官网用的是 Anthropic 自有字体，不能随片分发。这里用开源字体代替，是把候选字体和官方字形逐字比对重合度后选的：
-   衬线（标题、问候语、回复正文）：Newsreader。无衬线（按钮、菜单、输入框）：DM Sans。等宽（代码、终端）：JetBrains Mono，关掉连字。
-   两个字体都固定在一档光学尺寸（26 和 20），大标题才不会变细；size-adjust 把 x 高调到和官方字体一致。
-   Inter 只用于苹果系统文字（窗口标题、菜单栏、通知、状态栏、锁屏时间），代替不能随片分发的 SF Pro。
-   只保留了拉丁字符；⌘ ⏎ ⌄ 这类符号请画成 SVG 图标。 */
+/* The official interface and website use Anthropic's own typefaces, which can't be redistributed with the film. These open-source fonts stand in for them, chosen by comparing how closely candidate fonts overlap the official letterforms, letter by letter:
+   Serif (headings, greetings, answers): Newsreader. Sans (buttons, menus, input boxes): DM Sans. Monospace (code, terminal): JetBrains Mono, with ligatures off.
+   Both text fonts are fixed at one optical size (26 and 20) so that large headings don't get thin; size-adjust matches their x-height to the official fonts.
+   Inter is only for Apple system text (window titles, menu bar, notifications, status bar, Lock Screen time), in place of SF Pro, which can't be redistributed either.
+   Only Latin characters are included. Draw symbols such as ⌘ ⏎ ⌄ as SVG icons. */
 @font-face { font-family: "UI Serif"; src: url(Newsreader.woff2) format("woff2"); font-weight: 300 700; size-adjust: 106%; }
 @font-face { font-family: "UI Sans"; src: url(DMSans.woff2) format("woff2"); font-weight: 300 700; size-adjust: 102%; }
 @font-face { font-family: "UI Mono"; src: url(JetBrainsMono.woff2) format("woff2"); font-weight: 100 800; }

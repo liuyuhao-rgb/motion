@@ -5,7 +5,7 @@ export function playwright() {
   try { return req('playwright'); } catch {}
   const root = execSync('npm root -g').toString().trim(); return req(path.join(root, 'playwright'));
 }
-/* 关掉字体微调和局部重绘：前者让文字移动时不抖，后者保证同一时间永远是同一帧。 */
+/* Turns off font hinting and partial repaints: the first keeps moving text from jittering, the second makes sure the same time always gives the same frame. */
 export const launch = () => playwright().chromium.launch({ args: ['--font-render-hinting=none', '--disable-partial-raster'] });
 export const args = () => { const o = { _: [] }, a = process.argv.slice(2);
   for (let i = 0; i < a.length; i++) if (a[i].startsWith('--')) { const k = a[i].slice(2); o[k] = a[i + 1] && !a[i + 1].startsWith('--') ? a[++i] : true; } else o._.push(a[i]);
@@ -28,7 +28,7 @@ export async function open(browser, url, { scale = 1 } = {}) {
   const page = await ctx.newPage(); const errors = [], external = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message)); page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   page.on('request', q => { const u = q.url(); if (!u.startsWith(new URL(url).origin) && !/^(data|blob|about):/.test(u)) external.push(u); });
-  page.on('requestfailed', q => { const why = q.failure()?.errorText || ''; if (why === 'net::ERR_ABORTED' && q.resourceType() === 'media') return; errors.push(`request failed (${why}): ${q.url()}`); }); // 声音缓冲够了浏览器会自己停下，不算错
+  page.on('requestfailed', q => { const why = q.failure()?.errorText || ''; if (why === 'net::ERR_ABORTED' && q.resourceType() === 'media') return; errors.push(`request failed (${why}): ${q.url()}`); }); // the browser stops by itself once enough sound is buffered; that is not an error
   page.on('response', r => { if (r.status() >= 400) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
   await page.goto(url, { waitUntil: 'load', timeout: 60000 });
   await page.waitForFunction(() => window.FILM && typeof window.FILM.seek === 'function', null, { timeout: 30000 });
@@ -36,11 +36,11 @@ export async function open(browser, url, { scale = 1 } = {}) {
   const meta = await page.evaluate(() => { const f = window.FILM; return { duration: f.duration, fps: f.fps, width: f.width, height: f.height, cues: f.cues, chapters: f.chapters }; });
   if (meta.width !== 1920 || meta.height !== 1080) await page.setViewportSize({ width: meta.width, height: meta.height });
   const cdp = await ctx.newCDPSession(page);
-  /* 截一帧。box 是 [左, 上, 宽, 高]（网页像素），给了就只截那一块，像素和整图里对应的位置完全一样。 */
+  /* Captures one frame. box is [left, top, width, height] in page pixels; if given, only that area is captured, with exactly the same pixels as in the full picture. */
   const grab = async (t, format = 'jpeg', quality = 96, box = null) => { await page.evaluate(t => { window.FILM.seek(t); }, t); const [x, y, width, height] = box || [0, 0, meta.width, meta.height];
     const { data } = await cdp.send('Page.captureScreenshot', { format, ...(format === 'png' ? {} : { quality }), optimizeForSpeed: true, ...(scale === 1 && !box ? {} : { clip: { x, y, width, height, scale } }) });
     return Buffer.from(data, 'base64'); };
-  /* 量出 t0 到 t1 之间画面上移动最快的元素走了多少像素，用来决定运动模糊要取几个子帧。 */
+  /* Measures how many pixels the fastest element on screen moves between t0 and t1, to decide how many subframes the motion blur needs. */
   await page.evaluate(() => { const E = [...document.querySelectorAll('body *')], snap = () => E.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), W = innerWidth, H = innerHeight, seen = r => r[2] - r[0] > 0.5 && r[3] - r[1] > 0.5 && r[2] > 0 && r[3] > 0 && r[0] < W && r[1] < H;
     window.__move = (t0, t1) => { FILM.seek(t0); const a = snap(); FILM.seek(t1); const b = snap(); let m = 0; for (let i = 0; i < a.length; i++) if (seen(a[i]) && seen(b[i])) for (let k = 0; k < 4; k++) { const d = Math.abs(a[i][k] - b[i][k]); if (d > m && a[i][k] > -W && a[i][k] < 2 * W) m = d; } return m; }; });
   const move = (list, half) => page.evaluate(([l, h]) => l.map(t => window.__move(Math.max(0, t - h), t + h)), [list, half]);

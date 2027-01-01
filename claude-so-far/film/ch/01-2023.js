@@ -1,20 +1,20 @@
-/* 2023：片名 → 发布 → 100K → claude.ai → Pro → 200K */
+/* 2023: title → release → 100K → claude.ai → Pro → 200K */
 (() => {
   const { ease, mix, clamp, track, span, typed } = FilmKit, { css, icon, blocks, art, xf, plan, ring } = Kit, { txt, box, flex, row, win } = UI, C = 14, FLOOR = 640, Q = ease.inOutQuint, CX = 960;
   const BUBBLE = ['.###########.', '#############', '##.........##', '##.e.....e.##', '##.........##', '##.........##', '#############', '.###########.', '..###........', '..##.........'], BRACE = ['...###.......###...', '..##...........##..', '..##...........##..', '..##...e...e...##..', '###.............###', '###.............###', '..##...........##..', '..##...........##..', '...###.......###...'];
 
   Kit.chapter('2023', 48, { clawd: { x: 1500, y: 600, open: 0, glint: 1 }, cam: { x: 1500, y: 526, k: 16.6 } }, c => {
     const { b } = c;
-    /* 0 – 11 拍：满屏的脸，原来是片名最后的句号 */
+    /* Beats 0 – 11: a face fills the screen. It turns out to be the full stop at the end of the title */
     const title = txt(c.root, 0, 414, 'Claude, so far', 176, { font: 'serif', color: '#262624', lh: 1.2, ls: '-.03em' }), sub = txt(c.root, 0, 650, 'March 2023 to December 2026', 36, { color: '#5E5D59', weight: 450 });
     let glyphs = [], TL = 0; const LET = 9;
-    /* 一条墨线从左边晃进来，绕两个圈，停在 Clawd 脚边；他扑向字母时从头擦掉 */
+    /* An ink line wanders in from the left, loops twice and stops at Clawd's feet. When Clawd leaps at the letters, the line is erased from its start */
     c.line([[-60, 800], [150, 768], [350, 776], [470, 832], [440, 886], [368, 874], [380, 806], [560, 760], [800, 764], [950, 826], [922, 888], [846, 872], [862, 800], [1060, 744], [1330, 720], [1560, 668]], 5.6, 8.2, { off: 8.8, od: 1.6, w: 13, seed: 9 });
     c.cam(4, { x: 1500, y: 526, k: 16.6 }); c.cam(5.6, { x: 960, y: 540, k: 1 }, ease.outQuint); c.ground(3.4, '#F0EEE6', { d: 0.01 });
-    c.sfx(0, 'bell', { deg: 0, gain: 0.5 });   // 片尾那句主题欠着的最后一个音
+    c.sfx(0, 'bell', { deg: 0, gain: 0.5 });   // the final note that the closing theme leaves out
     [1.5, 2, 3].forEach((q, i) => c.sfx(q, 'tick', { gain: 0.3, pitch: i * 2 })); c.sfx(0.5, 'pop', { gain: 0.4 }); c.sfx(3.75, 'whoosh', { d: 0.8, gain: 0.7 }); c.sfx(5.5, 'ep', { gain: 0.7 });
 
-    /* 11 – 19 拍：发布。一分为二：左边是对话气泡，右边是大括号，各站一张白剪纸，中间牵一根墨绳，谁开口绳子就抖一下，再撞回一个 */
+    /* Beats 11 – 19: the release. One becomes two: a speech bubble on the left and a pair of braces on the right, each on its own white paper cut-out, with an ink rope between them. The rope shakes whenever one of them speaks; then they collide back into one */
     c.burst(11, { x: CX, y: FLOOR - 4, r: 84, sides: true }); c.ground(11.3, '#6A9BCC', { from: [960, 860] }); c.paper(FX.disc(560, 506, 296, { seed: 4, n: 17, amp: 0.03 }), 12.3, { off: 17.35, r: 8 }); c.paper(FX.paper([[996, 262], [1656, 236], [1674, 778], [984, 790]], { seed: 6, amp: 6 }), 12.55, { off: 17.45 });
     const sv = c.svgAt(48), swarm = blocks(sv), body = art('clawd', CX, FLOOR, C), L = art(BUBBLE, 560, 610, 29), R = art(BRACE, 1330, 610, 29), A0 = [...body.cells], join = [...L.cells, ...R.cells], split = plan(A0, join, { seed: 5, late: 0.34, arc: 130 }), merge = plan(join, A0, { seed: 8, late: 0.25, arc: 50 });
     const chat = txt(c.root, 360, 660, 'Chat', 60, { font: 'serif', w: 400, align: 'center', color: '#141413', z: 12 }), api = txt(c.root, 1130, 660, 'API', 60, { font: 'serif', w: 400, align: 'center', color: '#141413', z: 12 });
@@ -29,7 +29,7 @@
     beatL.forEach((q, i) => c.sfx(q, 'marimba', { deg: [0, 2, 1, 4][i], gain: 0.6, x: 560 })); beatR.forEach((q, i) => c.sfx(q, 'beep', { deg: [2, 4, 3, 5][i], gain: 0.4, x: 1330 })); c.sfx(12, 'scatter', { d: 0.5, gain: 0.5 }); c.sfx(12.9, 'snap', { gain: 0.6 }); c.sfx(18, 'thud', { gain: 0.9 }); c.jolt(18, 9); c.jolt(11, 7);
     c.cap('2023-03-14-claude', 12, 18.8); c.note('2023-05-04-slack-app', 18.5, 5);
 
-    /* 19 – 26 拍：9K → 100K。身体拉长，脚下抽出一条白纸卷尺：一格等于一千个 token，右端永远指着现在的数 */
+    /* Beats 19 – 26: 9K → 100K. The body stretches and a white paper ruler unrolls underneath: one block is a thousand tokens, and the right end always points at the current number */
     c.ground(19.1, '#E3DACC', { from: [960, 860] }); const P0 = 20, SNAP = 26, ruler = box(c.root, CX, FLOOR + 10, 1400, 78, { r: 0, bg: '#FAF9F5' }), count = txt(c.root, 360, 236, '9K', 236, { font: 'serif', w: 1200, align: 'center', lh: 1, ls: '-.035em', color: '#141413' }), unit = txt(c.root, 460, FLOOR + 106, '1 block = 1K tokens', 32, { w: 1000, align: 'center', color: '#3D3D3A', weight: 450 });
     { let d = ''; for (let i = 0; i < 101; i++) d += FX.ink([[i * C, -6], [i * C + ((i * 7) % 3 - 1) * 0.5, i % 10 ? (i % 5 ? 14 : 21) : 30]], { w: i % 10 ? 3.4 : 5.6, seed: i + 1, shake: 0.4 })(); const rs = FX.svg(ruler, 'svg', { width: 1400, height: 78 }); css(rs, { position: 'absolute', left: 0, top: 0, overflow: 'visible' }); FX.svg(rs, 'path', { d, fill: '#141413' }); for (let i = 10; i < 101; i += 10) txt(ruler, i < 100 ? i * C - 40 : 1400 - 92, 36, String(i), 25, { w: 80, align: i < 100 ? 'center' : 'right', color: '#141413', weight: 500 }); }
     [[20, 27], [21, 58], [22, 100]].forEach(([q, n], i) => [-1, 1].forEach(s => c.burst(q, { x: CX + s * (n * C / 2 + 8), y: FLOOR - 66, r: 34 + 6 * i, n: 4, a0: s > 0 ? -0.75 : Math.PI - 0.75, a1: s > 0 ? 0.75 : Math.PI + 0.75, len: 42 + 12 * i, w: 11 + i })));
@@ -40,7 +40,7 @@
     c.cam(19, { x: 960, y: 540, k: 1 }); c.cam(20.5, { x: 960, y: 520, k: 1.1 }, ease.inOut); c.cam(26, { x: 960, y: 520, k: 1 }, ease.inOut); c.cam(27, { x: 960, y: 540, k: 1 });
 
     c.ground(25.95, '#CBCADB', { from: [960, 200] });
-    /* 26 – 34 拍：claude.ai。长身体弹成输入框，网页从里面一格格长出来，字母是琴键 */
+    /* Beats 26 – 34: claude.ai. The long body springs into an input box, the page grows out of it block by block, and the letters are piano keys */
     const w = win(c.root, 160, 48, 1600, 846, { kind: 'browser', url: 'claude.ai', bg: '#FDFFF2', z: 20 }), logo = txt(w, 0, 92, 'ANTHROP\\C', 20, { weight: 700, w: 1600, align: 'center', color: '#141413', ls: '.02em' }), greet = txt(w, 0, 172, 'Welcome back', 76, { weight: 700, w: 1600, align: 'center', color: '#141413', ls: '-.028em' });
     box(w, 1518, 84, 40, 40, { r: 20, bg: '#39148E', html: '<div style="left:0;top:0;width:40px;text-align:center;font:600 17px/40px var(--sans);color:#fff">C</div>' });
     const rowText = [['Today', 0], ['AI Explanations', 1], ['Spanish Practice', 1], ['Try these', 0], ['Summarize this PDF document in a bullet point outline', 1], ['Help me practice my Spanish vocab', 1], ['Explain how this python game works', 1]]; let yy = 392; const rows = rowText.map(([s, pill], i) => { if (!pill && i) yy += 18; const e = make(w, pill, s, yy); e._y = yy; yy += pill ? 54 : 46; return e; });
@@ -54,28 +54,28 @@
     c.cap('2023-07-11-claude-2', 27, 33.4); c.note('2023-08-09-claude-instant-1-2', 32.5, 5); c.note('2023-08-23-bedrock', 33, 5); c.sfx(26.5, 'arp', { n: 14, d: 0.7, gain: 0.35 });
     c.cam(28, { x: 960, y: 330, k: 1.75 }, Q); c.cam(31.6, { x: 990, y: 335, k: 1.8 }, ease.linear); c.cam(33.6, { x: 1060, y: 420, k: 1.36 }, Q); c.cam(39.4, { x: 1080, y: 420, k: 1.42 }, ease.linear); c.cam(41, { x: 960, y: 590, k: 0.86 }, Q); c.cam(46, { x: 960, y: 588, k: 0.87 }, ease.linear); c.cam(48, { x: 960, y: 540, k: 1 });
 
-    /* 34 – 40 拍：Pro。发送键当蹦床，一拍弹出一架纸飞机：1× 到 5× */
+    /* Beats 34 – 40: Pro. The send button is a trampoline: one paper plane per beat, from 1× to 5× */
     const five = txt(c.root, 1392, 232, '5×', 130, { font: 'serif', w: 240, color: '#39148E', lh: 1, z: 30 }), planes = [0, 1, 2, 3, 4].map(i => { const f = FX.flight([1140, 340], [1330 + (i % 3) * 86 + (i > 2 ? 43 : 0), 470 + (i > 2 ? 92 : 0)], { arc: 210 - i * 16 }), g = FX.flight([1330 + (i % 3) * 86 + (i > 2 ? 43 : 0), 470 + (i > 2 ? 92 : 0)], [2150, 180 - i * 60], { arc: -140 }); return { f, g, el: Kit.make(c.root, { left: -44, top: -44, zIndex: 31 }, '<svg width="88" height="88" viewBox="0 0 24 24"><path d="M3 4l18 8-18 8 4-8z" fill="#39148E"/><path d="M7 12h14" stroke="#B9A6EE" stroke-width="1.1"/></svg>') }; });
     c.draw(t => { planes.forEach(({ f, g, el }, i) => { const t0 = b(34 + i), p = (t - t0) / 0.62, z = (t - b(39.2) - i * 0.045) / 0.55, on = p > 0 && z < 1; css(el, { display: on ? '' : 'none' }); if (!on) return; const v = z > 0 ? g(z, ease.in) : f(p, ease.outQuint), a = z > 0 ? v.a : p < 0.9 ? v.a : 0, bob = p >= 1 && z <= 0 ? Math.sin((t - t0) * 6 + i) * 5 : 0; css(el, { transform: `translate(${v.x}px,${v.y + bob}px) rotate(${mix(0, a, z > 0 ? 1 : 1 - span(p, 0.5, 1))}rad)` }); });
       const n = clamp(Math.floor(c.n(t) - 34) + 1, 1, 5); five.textContent = n + '×'; const hit = [34, 35, 36, 37, 38].reduce((v, q) => v + ring(t, b(q), 9, 21), 0); css(five, { opacity: span(t, b(34), b(34.2)) * (1 - span(t, b(39.2), b(39.6))), transform: `scale(${1 + 0.16 * hit})`, transformOrigin: '20% 70%' }); }, 33.9, 41);
     for (const e of [five, ...planes.map(p => p.el)]) c.show(e, 34, 41); c.cap('2023-09-07-claude-pro', 34, 39.8); c.note('2023-10-16-95-countries', 39.5, 5); [0, 1, 2, 4, 5].forEach((deg, i) => { c.sfx(34 + i, 'bell', { deg, gain: 0.4, x: 1300 }); c.burst(34 + i, { x: 1236, y: 371, r: 22, n: 4, a0: -0.95, a1: 0.95, len: 30, w: 7.5 }); }); c.sfx(39.2, 'whoosh', { d: 0.6, gain: 0.8, x: 1500 });
 
-    /* 40 – 48 拍：200K。沿着窗口边框跑一圈，跑多长身体就有多长，头咬到尾巴时正好 200 格 */
+    /* Beats 40 – 48: 200K. A lap around the window frame. The body is as long as the distance run, and the head reaches the tail at exactly 200 blocks */
     const ringR = { x: 148, y: 36, w: 1624, h: 870 }, per = 2 * (ringR.w + ringR.h), S2 = per / 200, along = d => { d = ((d % per) + per) % per; if (d < ringR.w) return [ringR.x + d, ringR.y + ringR.h, 0]; d -= ringR.w; if (d < ringR.h) return [ringR.x + ringR.w, ringR.y + ringR.h - d, 1]; d -= ringR.h; if (d < ringR.w) return [ringR.x + ringR.w - d, ringR.y, 2]; d -= ringR.w; return [ringR.x, ringR.y + d, 3]; }, N = track([[b(41.4), 9], [b(42), 14, ease.in], [b(46), 200, p => 1 - (1 - p) ** 1.7]]), sn = c.svgAt(45), snake = blocks(sn, { cast: 0.22 }), big = txt(c.root, 460, 400, '200K', 210, { font: 'serif', w: 1000, align: 'center', lh: 1, ls: '-.04em', color: '#141413', z: 40 }), pages = txt(c.root, 460, 612, '1 block = 1K tokens', 30, { w: 1000, align: 'center', color: '#4D4C48', weight: 450, z: 40 });
     c.snakeAt = t => { const n = N(t), list = [], T = t * 14; for (let i = 0; i < n; i++) { const d = (i + 0.5) * S2, [x, y, s] = along(d), wob = Math.sin(i * 0.55 - T) * 2.4 * (1 - span(t, b(46), b(46.2))); const o = s === 0 ? [0, wob] : s === 1 ? [wob, 0] : s === 2 ? [0, -wob] : [-wob, 0]; list.push([x + o[0], y + o[1], S2 * 1.03]); if (i % 5 === 2 && i < n - 3) { const st = Math.sin(i * 1.3 - T * 1.2) * 6 * (1 - span(t, b(46), b(46.2))), q = S2 * 0.92; const f = s === 0 ? [st, q] : s === 1 ? [q, st] : s === 2 ? [st, -q] : [-q, st]; list.push([x + f[0], y + f[1], S2 * 0.5]); } } const [hx, hy, hs] = along((n - 0.6) * S2), e = S2 * 0.42, off = hs % 2 ? [[-0.24, 0], [0.24, 0]] : [[0, -0.24], [0, 0.24]]; return { list, head: [hx, hy, hs], eyes: off.map(o => [hx + o[0] * S2 * 1.5, hy + o[1] * S2 * 1.5, e]) }; };
     c.draw(t => { const s = c.snakeAt(t), [hx, hy, hs] = s.head, H = 1.9 + 0.12 * Math.sin(t * 28); s.list.push([hx, hy, S2 * H]); const v = [[1, 0], [0, -1], [-1, 0], [0, 1]][hs], u = [v[1], -v[0]]; snake.draw(s.list, { eyes: [-1, 1].map(k => [hx + (v[0] * 0.35 + u[0] * 0.42 * k) * S2, hy + (v[1] * 0.35 + u[1] * 0.42 * k) * S2, S2 * 0.42]) }); big.textContent = Math.round(Math.max(100, N(t))) + 'K'; css(big, { opacity: span(t, b(41.4), b(42)) * (1 - span(t, b(47), b(47.4))), transform: `scale(${1 + 0.12 * ring(t, b(46), 7, 20)})` }); css(pages, { opacity: span(t, b(41.6), b(42.2)) * (1 - span(t, b(46.8), b(47.2))) }); }, 41.4, 47);
     c.show(sn, 41.4, 48); for (const e of [big, pages]) c.show(e, 41.4, 48); c.cap('2023-11-21-claude-2-1', 41.5, 47.6); for (let q = 41.5; q < 46; q += 0.25) c.sfx(q, 'step', { gain: 0.22 + 0.05 * (q - 41), pitch: Math.round((q - 41) * 4) % 12 }); c.sfx(41.5, 'riser', { d: 2.2, gain: 0.35 }); c.sfx(46, 'chime', { gain: 0.8 }); c.sfx(46, 'thud', { gain: 1 }); c.jolt(46, 12); c.burst(46, { x: ringR.x, y: ringR.y + ringR.h, r: 62, n: 12, a0: 0.26, a1: Math.PI * 2 + 0.26, len: 64, w: 14 });
-    /* 勒紧：方框缩成一团，200 个方块交给下一章 */
+    /* Tighten: the frame shrinks into a lump and hands its 200 blocks to the next chapter */
     const ringCells = Kit.ring200 = Array.from({ length: 200 }, (_, i) => { const [x, y] = along((i + 0.5) * S2); return [x, y, S2 * 1.03]; });
     c.draw(t => { const p = span(t, b(47), b(48), ease.in), k = mix(1, 0.1, p); snake.draw(xf(ringCells, 960, 470, { sx: k, sy: k, r: 1.2 * p }).map(q => [q[0], q[1], Math.max(q[2], 14), q[3]]), { eyes: [] }); css(w, { transform: `scale(${mix(1, 0.08, p)}) rotate(${p * 6}deg)`, transformOrigin: '800px 422px', opacity: 1 - span(t, b(47.6), b(48)) }); }, 47, 48); c.sfx(47, 'stretch', { from: 6, to: -2, d: 0.45, gain: 0.5 });
 
-    /* 表演 */
+    /* Performance */
     c.setup(() => {
       const g = document.createElement('canvas').getContext('2d'); g.font = '400 176px "UI Serif"'; const wT = title.offsetWidth, gap = 78, all = wT + gap + 63, X = (1920 - all) / 2; css(title, { left: X }); css(sub, { left: X + 8 }); TL = X + wT + gap; glyphs.T = FX.letters(title); glyphs.W = FX.letters(greet);
       c.move(title, [[3.9, { o: 0 }], [4, { o: 1 }]]); c.show(title, 4, 12.5); c.move(sub, [[5.2, { o: 0, y: 20 }], [6.2, { o: 1, y: 0 }, ease.outQuint], [9, {}], [9.5, { o: 0 }]]);
       const G = glyphs.T; G.forEach((q, i) => { q.t0 = b(LET) + (G.length - 1 - i) * 0.125; q.v = [-90 - i * 16, -760 - (i * 37 % 5) * 60, (i % 2 ? 1 : -1) * (3 + i % 3)]; c.film.sound({ t: q.t0, name: 'marimba', deg: 7 - (G.length - 1 - i) % 8, gain: 0.45, x: X + q.x }); });
       c.draw(t => G.forEach(q => { const s = t - q.t0; q.set(s < 0 ? {} : { x: q.v[0] * s, y: q.v[1] * s + 1700 * s * s, r: q.v[2] * s, o: s < 1.1 ? 1 : 0 }); }), 0, 13);
-      const V = c.clawd, X0 = TL; /* 镜头的起点跟着量出来的位置走 */ c.at0 = X0;
+      const V = c.clawd, X0 = TL; /* The camera starts from the measured position */ c.at0 = X0;
       const m = g; m.font = '700 76px "UI Sans"'; const M = m.measureText('W'), base = 48 + 172 + (76 * 1.25 - (M.fontBoundingBoxAscent + M.fontBoundingBoxDescent)) / 2 + M.fontBoundingBoxAscent, on = [0, 2, 7, 10], at = i => { const q = glyphs.W[on[i]]; return [160 + q.x + q.w / 2, base - m.measureText(q.ch).actualBoundingBoxAscent]; };
       V('to', 0.3, { open: 1.15, d: 0.16, by: ease.out }); V('to', 1, { open: 1, d: 0.2 }); V('blink', 1.5); V('look', 2, { x: 1, y: -0.2, face: 0.4 }); V('look', 3, { x: -1, y: 0.1, face: -0.4 }); V('look', 3.6, {}); V('to', 6, { glint: 0, d: 0.4 }); V('look', 6.2, { x: -1, y: -0.2, face: -0.8 }); V('say', 7, { mood: 'yes' }); V('look', 8, { x: -1, y: 0.2, face: -0.9 }); V('dash', null, { on: LET, to: X0 - 34, d: 0.12, antic: 0.22, smear: 0.5 }); V('hop', null, { on: 11, to: [CX, FLOOR], height: 9, antic: 0.2 }); V('look', 11.2, {}); V('wow', 11.6, { k: 0.7 });
       c.cut(12, { alpha: 0 }); c.cut(18, { x: CX, y: FLOOR }); V('hit', 18, { k: 1 }); V('say', 18.6, { mood: 'ask' });
@@ -85,6 +85,6 @@
       V('hop', null, { on: 41.4, to: [178, 906 + 13], height: 9, antic: 0.2 }); c.cut(41.4, { alpha: 0 }); });
     c.chords([[0, 'Cadd9'], [5, 'Fmaj9'], [9, 'G6'], [11, 'Cmaj9'], [13, 'Am9'], [15, 'Fmaj9'], [17, 'G7sus4'], [19, 'Am9'], [22, 'Fmaj9'], [26, 'Cmaj9'], [28, 'Fmaj9'], [30, 'G6'], [32, 'Em7'], [34, 'Am9'], [36, 'Dm9'], [38, 'G7sus4'], [41, 'Fmaj9'], [43.5, 'G6'], [46, 'Cmaj9']]);
     c.energy([[0, 0], [5.5, 0.2], [9, 0], [11, 0.42], [17.5, 0], [18, 0.35], [20, 0.42], [25, 0], [26, 0.62], [34, 0.7], [39, 0.5], [41.4, 0.72], [45.5, 0], [46, 0.3], [47, 0]]);
-    c.film.bare = t => span(t, b(11.7), b(12.1));   // 第一条字幕出来以前没有底带，掉下去的字母才能一路掉出画面
+    c.film.bare = t => span(t, b(11.7), b(12.1));   // there is no caption band before the first caption, so falling letters can drop right out of the frame
   });
 })();

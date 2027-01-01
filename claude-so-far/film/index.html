@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claude, so far</title>
+<title>Claude, so far (unofficial fan film)</title>
+<meta name="description" content="How the Claude product changed, from March 2023 to December 2026. An unofficial fan film, not affiliated with or endorsed by Anthropic.">
+<meta property="og:title" content="Claude, so far (unofficial fan film)">
+<meta property="og:description" content="How the Claude product changed, from March 2023 to December 2026. Not affiliated with or endorsed by Anthropic.">
+<meta property="og:image" content="https://liuyuhao-rgb.github.io/motion/claude-so-far/docs/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0b0b; overflow: hidden; }
@@ -38,6 +43,6 @@
 <script src="ch/11-2026-autumn.js"></script>
 <script src="ch/12-2026-december.js"></script>
 <!-- /chapters -->
-<script>Kit.finish({ audio: document.getElementById('track') }); Kit.film.seek(0); FilmKit.player(Kit.film, document.getElementById('stage'));</script>
+<script>Kit.finish({ audio: document.getElementById('track') }); Kit.film.seek(0); FilmKit.player(Kit.film, document.getElementById('stage'), { note: '“Claude, so far” is an unofficial fan film. It is not affiliated with or endorsed by Anthropic.' });</script>
 </body>
 </html>
