@@ -1,7 +1,7 @@
 # motion
 
-动画项目合集。每个文件夹是一个独立的子项目，自带源码、成片和说明。
+A collection of animation projects. Each folder is a self-contained project with its own source, finished film and notes.
 
-| 子项目 | 内容 | 看片 |
+| Project | What it is | Watch |
 |---|---|---|
-| [claude-so-far](claude-so-far/) | Claude 从 2023 年 3 月问世到 2026 年 12 月，产品一步一步的变化。二维动画，5 分 52 秒，主角是 Clawd | [MP4](claude-so-far/dist/claude-so-far.mp4) |
+| [claude-so-far](claude-so-far/) | How the Claude product changed, step by step, from its release in March 2023 to December 2026. An unofficial 2D fan film, 5 min 52 s, starring Clawd | [In the browser](https://liuyuhao-rgb.github.io/motion/claude-so-far/film/) · [MP4](claude-so-far/dist/claude-so-far.mp4) |
