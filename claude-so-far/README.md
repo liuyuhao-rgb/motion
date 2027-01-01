@@ -10,7 +10,7 @@ Claude 从 2023 年 3 月问世到 2026 年 12 月，产品一步一步的变化
 
 - **[dist/claude-so-far.mp4](dist/claude-so-far.mp4)**：成片，1920×1080，30 帧，带声音，76 MB。GitHub 页面上放不出来的话，下载后再看。
 - **[dist/claude-so-far.html](dist/claude-so-far.html)**：同一部片子的网页版，一个文件，下载后用浏览器打开，不联网也能放。画面是实时画的，放多大都清楚。
-- **[dist/cover-3x4.png](dist/cover-3x4.png)**：3:4 竖版封面，2160×2880。
+- **[dist/cover-3x4.png](dist/cover-3x4.png)**：3:4 竖版封面，2160×2880。[cover-3x4-original.png](dist/cover-3x4-original.png) 是第一稿，片名右边被裁掉一点。
 
 网页版的按键：空格播放或暂停，`←` `→` 前后 5 秒，`[` `]` 上一章和下一章，`1`–`9` 跳到第几章，`M` 静音，`F` 全屏。
 
