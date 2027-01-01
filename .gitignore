@@ -1,0 +1,6 @@
+# 渲染缓存、中间文件
+out/
+.chunks/
+node_modules/
+.DS_Store
+*.tmp.mp4
