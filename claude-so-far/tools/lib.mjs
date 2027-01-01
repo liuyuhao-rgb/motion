@@ -36,8 +36,9 @@ export async function open(browser, url, { scale = 1 } = {}) {
   const meta = await page.evaluate(() => { const f = window.FILM; return { duration: f.duration, fps: f.fps, width: f.width, height: f.height, cues: f.cues, chapters: f.chapters }; });
   if (meta.width !== 1920 || meta.height !== 1080) await page.setViewportSize({ width: meta.width, height: meta.height });
   const cdp = await ctx.newCDPSession(page);
-  const grab = async (t, format = 'jpeg', quality = 96) => { await page.evaluate(t => { window.FILM.seek(t); }, t);
-    const { data } = await cdp.send('Page.captureScreenshot', { format, ...(format === 'png' ? {} : { quality }), optimizeForSpeed: true, ...(scale === 1 ? {} : { clip: { x: 0, y: 0, width: meta.width, height: meta.height, scale } }) });
+  /* 截一帧。box 是 [左, 上, 宽, 高]（网页像素），给了就只截那一块，像素和整图里对应的位置完全一样。 */
+  const grab = async (t, format = 'jpeg', quality = 96, box = null) => { await page.evaluate(t => { window.FILM.seek(t); }, t); const [x, y, width, height] = box || [0, 0, meta.width, meta.height];
+    const { data } = await cdp.send('Page.captureScreenshot', { format, ...(format === 'png' ? {} : { quality }), optimizeForSpeed: true, ...(scale === 1 && !box ? {} : { clip: { x, y, width, height, scale } }) });
     return Buffer.from(data, 'base64'); };
   /* 量出 t0 到 t1 之间画面上移动最快的元素走了多少像素，用来决定运动模糊要取几个子帧。 */
   await page.evaluate(() => { const E = [...document.querySelectorAll('body *')], snap = () => E.map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), W = innerWidth, H = innerHeight, seen = r => r[2] - r[0] > 0.5 && r[3] - r[1] > 0.5 && r[2] > 0 && r[3] > 0 && r[0] < W && r[1] < H;
