@@ -98,6 +98,8 @@
      Keys: space plays or pauses, ← → move 5 seconds, [ ] previous and next chapter, 1–9 jump to a chapter, M mutes, F full screen. note = a line of text shown below the play button until the film starts. */
   function player(film, stage, { note = '' } = {}) {
     if (new URLSearchParams(location.search).has('render')) return;
+    /* The sound starts loading only now, so that it doesn't hold up the scripts and fonts */
+    if (film.audio && film.audio.preload === 'none') { film.audio.preload = 'auto'; film.audio.load(); }
     document.head.insertAdjacentHTML('beforeend', `<style>
       .fk-bar { position: fixed; inset: auto 0 0 0; display: flex; align-items: center; gap: 16px; padding: 28px 24px 18px; color: #fff; background: linear-gradient(transparent, rgba(0,0,0,.62)); font: 500 14px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; transition: opacity .25s; z-index: 9; }
       .fk-bar.off { opacity: 0; } .fk-bar:focus-within { opacity: 1; }

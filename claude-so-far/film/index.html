@@ -23,11 +23,18 @@
   .date { position: absolute; right: 120px; bottom: 61px; font: 500 30px/1.2 var(--sans); letter-spacing: -.01em; font-feature-settings: "tnum"; } .date i { font: 450 24px/1 var(--sans); opacity: .6; margin-right: 26px; }
   .note { position: absolute; inset: 0; display: flex; align-items: center; gap: 16px; padding: 0 18px; border-radius: 24px; background: rgba(247,246,244,.97); box-shadow: 0 0 0 1px rgba(20,20,19,.08), 0 10px 30px rgba(20,20,19,.10); color: #141413; font: 450 22px/1.25 var(--system); }
   .note .tx { position: relative; flex: 1; min-width: 0; } .note b { font-weight: 600; } .note em { position: absolute; right: 0; top: 1px; font: 400 18px/1.4 var(--system); color: #77736c; } .note p { margin: 2px 0 0; white-space: nowrap; letter-spacing: -.01em; }
+  /* While the film loads, show the face from its first frame with a ring where the play button will be. The stage stays hidden until everything is in place. */
+  #load { position: fixed; inset: 0; margin: auto; width: min(100vw, 177.778vh); height: min(56.25vw, 100vh); width: min(100vw, 177.778dvh); height: min(56.25vw, 100dvh); background: #d97757; }
+  #load i { position: absolute; left: 7.5521%; top: 43.0556%; width: 12.2917%; height: 4.7222%; background: #000; } #load i + i { left: 80.1562%; }
+  #load b { position: absolute; inset: 0; margin: auto; width: 96px; height: 96px; border-radius: 50%; background: rgba(0,0,0,.6); } #load b::after { content: ""; position: absolute; inset: 31px; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: turn .9s linear infinite; }
+  #load p { position: absolute; left: 0; right: 0; top: calc(50% + 68px); margin: 0; color: #fff; font: 500 15px/1.45 system-ui, sans-serif; text-align: center; } @keyframes turn { to { transform: rotate(1turn); } }
+  html:not(.ready) #stage { opacity: 0; }
 </style>
 </head>
 <body>
+<div id="load" role="status" aria-label="Loading"><i></i><i></i><b></b></div>
 <div id="stage"><div id="under"></div><div id="past"><div id="ground"></div><div id="world"></div></div><div id="front"></div><div id="notes"></div><div id="band"></div><div id="caps"></div><div id="tips"></div></div>
-<audio id="track" src="sound.m4a" preload="auto"></audio>
+<audio id="track" src="sound.m4a" preload="none"></audio>
 <script src="runtime.js"></script><script src="fx.js"></script><script src="clawd.js"></script><script src="apple.js"></script><script src="events.js"></script><script src="kit.js"></script><script src="ui.js"></script>
 <!-- chapters -->
 <script src="ch/01-2023.js"></script>
@@ -43,6 +50,9 @@
 <script src="ch/11-2026-autumn.js"></script>
 <script src="ch/12-2026-december.js"></script>
 <!-- /chapters -->
-<script>Kit.finish({ audio: document.getElementById('track') }); Kit.film.seek(0); FilmKit.player(Kit.film, document.getElementById('stage'), { note: '“Claude, so far” is an unofficial fan film. It is not affiliated with or endorsed by Anthropic.' });</script>
+<script>Kit.finish({ audio: document.getElementById('track') }); Kit.film.seek(0);
+const load = document.getElementById('load');
+Kit.film.ready.then(() => { FilmKit.player(Kit.film, document.getElementById('stage'), { note: '“Claude, so far” is an unofficial fan film. It is not affiliated with or endorsed by Anthropic.' }); load.remove(); document.documentElement.classList.add('ready'); },
+  e => { load.querySelector('b').remove(); load.insertAdjacentHTML('beforeend', '<p>Something didn’t load. Please reload the page.</p>'); throw e; });</script>
 </body>
 </html>
