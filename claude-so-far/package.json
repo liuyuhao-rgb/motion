@@ -8,7 +8,7 @@
     "sound": "node tools/sound.mjs film/index.html --out film/sound.m4a",
     "wall": "node tools/wall.mjs film/index.html --to 337 --out film/wall.jpg",
     "render": "node tools/render.mjs film/index.html --out out/master.mp4 --blur 16 --crf 14 --audio film/sound.m4a",
-    "compress": "ffmpeg -y -i out/master.mp4 -c:v libx264 -preset slower -tune animation -crf 20 -c:a copy -movflags +faststart dist/claude-so-far.mp4",
+    "compress": "ffmpeg -y -i out/master.mp4 -c:v libx264 -preset slow -tune animation -crf 22 -refs 4 -level:v 4.1 -maxrate 24M -bufsize 48M -c:a copy -movflags +faststart dist/claude-so-far.mp4",
     "bundle": "node tools/bundle.mjs film/index.html --out dist/claude-so-far.html"
   },
   "devDependencies": {
