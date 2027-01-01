@@ -9,7 +9,8 @@
     "wall": "node tools/wall.mjs film/index.html --to 337 --out film/wall.jpg",
     "render": "node tools/render.mjs film/index.html --out out/master.mp4 --blur 16 --crf 14 --audio film/sound.m4a",
     "compress": "ffmpeg -y -i out/master.mp4 -c:v libx264 -preset slow -tune animation -crf 22 -refs 4 -level:v 4.1 -maxrate 24M -bufsize 48M -c:a copy -movflags +faststart dist/claude-so-far.mp4",
-    "bundle": "node tools/bundle.mjs film/index.html --out dist/claude-so-far.html"
+    "bundle": "node tools/bundle.mjs film/index.html --out dist/claude-so-far.html",
+    "cover": "node tools/cover.mjs cover/index.html --out dist/cover-3x4.png"
   },
   "devDependencies": {
     "playwright": "1.63.0"

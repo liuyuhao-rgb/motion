@@ -10,6 +10,7 @@ Claude 从 2023 年 3 月问世到 2026 年 12 月，产品一步一步的变化
 
 - **[dist/claude-so-far.mp4](dist/claude-so-far.mp4)**：成片，1920×1080，30 帧，带声音，76 MB。GitHub 页面上放不出来的话，下载后再看。
 - **[dist/claude-so-far.html](dist/claude-so-far.html)**：同一部片子的网页版，一个文件，下载后用浏览器打开，不联网也能放。画面是实时画的，放多大都清楚。
+- **[dist/cover-3x4.png](dist/cover-3x4.png)**：3:4 竖版封面，2160×2880。
 
 网页版的按键：空格播放或暂停，`←` `→` 前后 5 秒，`[` `]` 上一章和下一章，`1`–`9` 跳到第几章，`M` 静音，`F` 全屏。
 
@@ -32,9 +33,10 @@ film/            影片本身。index.html 是入口，ch/ 里一章一个文件
   apple.js       鼠标、窗口、通知、iPhone 等苹果系统的零件
   runtime.js     时间线和网页播放器
   sound.m4a      配乐和音效
+cover/           3:4 封面，用影片自己的零件拼的
 tools/           渲染、配乐、检查用的脚本
 timeline.json    154 件事的出处、日期依据和界面变化说明
-dist/            成片
+dist/            成片和封面
 docs/            说明文件里用的图
 ```
 
@@ -60,6 +62,7 @@ npm install && npx playwright install chromium
 | `npm run render` | 渲染高码率母版到 `out/master.mp4`。中途断了，再跑一次会接着做 | 出成片 |
 | `npm run compress` | 把母版压成 `dist/claude-so-far.mp4` | 渲染之后 |
 | `npm run bundle` | 打包成单个网页文件 `dist/claude-so-far.html` | 出网页版 |
+| `npm run cover` | 截出封面 `dist/cover-3x4.png` | 改了 `cover/` |
 
 取几张静帧看效果：
 
